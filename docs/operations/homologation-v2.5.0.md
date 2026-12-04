@@ -496,8 +496,8 @@ As recomendações abaixo refletem as pendências identificadas no momento da ho
 5. Documentar a limitação de sinais no Windows em `docs/operations.md`.
 6. Definir CI (AUDIT-016) executando `npm ci`, `npm test` e `npm audit --omit=dev`.
 7. Validar `CF-Connecting-IP` e Pseudo IPv4 em staging.
-8. Atualizar `metadata.json.lastUpdate` no momento da release.
+8. Atualizar `metadata.json.lastUpdate` no momento da release. **Atualização posterior:** a release `2.5.0` foi publicada em 2026-11-11; no snapshot da tag, `metadata.json.lastUpdate` permanece `2026-08-30`.
 9. Planejar correção dos advisories de desenvolvimento.
-10. Tratar as ressalvas de ambiente (itens 3–5) antes ou junto da publicação da `2.5.0`, sem que elas constituam bloqueio automático.
+10. Tratar as ressalvas de ambiente (itens 3–5) antes ou junto da publicação da `2.5.0`, sem que elas constituam bloqueio automático. **Atualização posterior:** a release `2.5.0` foi publicada em 2026-11-11 com essas ressalvas registradas; elas permanecem como limitações de cobertura de ambiente.
 
 Aguardo instruções para a próxima etapa.
