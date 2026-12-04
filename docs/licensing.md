@@ -160,6 +160,7 @@ Pontos relevantes:
 - O commit `a9cde675870cff57632ee5af4b0c09081c53f625` (`a9cde67`) representa o estado funcional anterior da versão 2.5.0, incluindo a correção de privacidade do logger, ainda sob **MIT License**.
 - A migração foi efetivada posteriormente, e a tag Git `2.5.0` aponta para o commit `fb0cd705d274ae24b1d3e1904eaf499ceddc40f4`, que contém o snapshot sob **PolyForm Noncommercial 1.0.0**.
 - A release `2.5.0` foi publicada no GitHub em **11 de novembro de 2026**.
+- A tag `2.5.0` já foi publicada e identifica o commit `fb0cd705d274ae24b1d3e1904eaf499ceddc40f4`; ela não deve ser reescrita, movida ou recriada.
 - A existência de snapshots diferentes associados ao número `2.5.0` deve ser entendida pelo respectivo commit e pela licença que acompanhava cada distribuição.
 - A tag identifica o snapshot publicado sob PolyForm; ela **não revoga** nem altera retroativamente os direitos concedidos pela MIT às cópias distribuídas anteriormente.
 

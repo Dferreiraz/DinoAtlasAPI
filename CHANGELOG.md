@@ -7,6 +7,8 @@ Todas as mudanças relevantes deste projeto são registradas neste arquivo.
 > **Release:** `2.5.0`  
 > **Tag Git:** `2.5.0`  
 > **Commit da release:** `fb0cd705d274ae24b1d3e1904eaf499ceddc40f4` (`fb0cd70`)  
+> **Data da release:** 2026-11-11 (11/11/2026)
+>
 > **Licença do snapshot da tag:** PolyForm Noncommercial 1.0.0.
 >
 > **Histórico de licenciamento:** a versão 2.5.0 já havia sido disponibilizada anteriormente sob MIT. O commit `a9cde675870cff57632ee5af4b0c09081c53f625` (`a9cde67`) representa aquele estado funcional, com a correção de privacidade do logger. Posteriormente, a licença do repositório foi migrada para PolyForm Noncommercial 1.0.0, e a tag `2.5.0` foi publicada apontando para o snapshot que contém essa migração.

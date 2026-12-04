@@ -95,7 +95,9 @@ A DinoAtlas foi criada com os seguintes objetivos:
 
 A DinoAtlas API está disponível para consulta online.
 
-A release **2.5.0** está publicada no GitHub e identificada pela tag `2.5.0`.
+A release **2.5.0** foi publicada no GitHub em **11/11/2026** e está identificada pela tag `2.5.0`.
+
+> A publicação da release no GitHub não comprova que a instância em produção no Render execute exatamente o commit identificado pela tag `2.5.0`. Publicação no GitHub e deploy da API são etapas distintas.
 
 **URL Base:**
 
