@@ -36,15 +36,15 @@ deploy com múltiplas instâncias cada uma mantém a própria cópia.
 | `dinosaurs.json` | 100 dinossauros com dados descritivos, medidas e referências (28 campos por registro, sem `environmentId`). |
 | `discoveries.json` | 100 registros de descoberta. |
 | `images.json` | 100 registros de mídia (imagem, thumbnail, autor e licença). |
-| `formations.json` | 16 formações geológicas. |
-| `families.json` | 25 famílias taxonômicas. |
+| `formations.json` | 46 formações geológicas (IDs 1–46). |
+| `families.json` | 25 famílias taxonômicas (16 nomes únicos + 9 IDs legados duplicados), todas com `cladeId`. |
 | `periods.json` | 3 períodos geológicos. |
 | `epochs.json` | 5 épocas geológicas. |
 | `countries.json` | 17 países. |
 | `continents.json` | 7 continentes. |
 | `habitats.json` | 4 habitats. |
 | `diets.json` | 3 dietas. |
-| `clades.json` | 5 clados. |
+| `clades.json` | 8 clados (Coelurosauria, Marginocephalia, Thyreophora, Macronaria, Ornithopoda, Tetanurae, Ceratosauria e Diplodocoidea). |
 | `classifications.json` | 3 classificações gerais. |
 | `museums.json` | 13 museus. |
 | `metadata.json` | Metadados públicos da API. |
@@ -59,6 +59,8 @@ deploy com múltiplas instâncias cada uma mantém a própria cópia.
 - `epochs.json` referencia `periods.json` por `periodId`.
 - `formations.json` referencia `countries.json` por `countryId` e
   `periods.json` por `periodId`.
+- `families.json` referencia `clades.json` por `cladeId` (inclusive as
+  famílias legadas 2–10, mantidas por compatibilidade com IDs públicos).
 - `countries.json` referencia `continents.json` por `continentId`.
 - `discoveries.json` e `images.json` referenciam dinossauros por `dinosaurId`.
 - `museums.json` referencia países por `countryId`.
@@ -109,13 +111,18 @@ A suíte `tests/data/integrity.test.js` valida:
 - reciprocidade entre dinossauros, descobertas e imagens;
 - coerência entre época e período;
 - coerência entre continente do dinossauro e continente dos países;
-- duplicidades de nomes de famílias;
+- matriz classificação → clados permitidos;
+- `cladeId` presente e coerente em todas as famílias;
+- coerência entre `familyId`, `families.cladeId`, `cladeId` e
+  `classificationId` dos dinossauros;
+- uso efetivo de todos os clados cadastrados;
+- duplicidades de nomes de famílias (IDs legados preservados);
 - referências órfãs de formação;
 - divergências formação × período e formação × país.
 
-Pendências conhecidas que não puderam ser corrigidas sem fonte estratigráfica
-por espécime estão listadas em
-[Integridade dos Dados](data-integrity.md) e em
+Situação atual: as listas de pendências de formação estão vazias e as únicas
+exceções mantidas na allowlist são os 9 nomes duplicados de famílias legadas.
+Detalhes em [Integridade dos Dados](data-integrity.md) e em
 `tests/data/integrity-allowlist.js`.
 
 > Os testes de dados são somente leitura. Nenhum teste grava nos arquivos reais;

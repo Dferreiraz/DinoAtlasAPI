@@ -2,75 +2,85 @@
   {
     "id": 1,
     "name": "Tyrannosauridae",
+    "cladeId": 1,
     "description": "Predadores bípedes dominantes no Cretáceo Superior da América do Norte e Ásia."
   },
   {
     "id": 2,
     "name": "Ceratopsidae",
+    "cladeId": 2,
     "description": "Herbívoros com chifres elaborados e escudos ósseos no crânio."
   },
   {
     "id": 3,
     "name": "Stegosauridae",
+    "cladeId": 3,
     "description": "Herbívoros que possuíam placas dorsais e caudas com espigões."
   },
   {
     "id": 4,
     "name": "Brachiosauridae",
+    "cladeId": 4,
     "description": "Saurópodes gigantes com pernas dianteiras mais longas que as traseiras."
   },
   {
     "id": 5,
     "name": "Dromaeosauridae",
+    "cladeId": 1,
     "description": "Terópodes ágeis, com garras em forma de foice nos pés, parentes das aves."
   },
   {
     "id": 6,
     "name": "Spinosauridae",
+    "cladeId": 6,
     "description": "Predadores gigantes com focinhos longos semelhantes aos de crocodilos."
   },
   {
     "id": 7,
     "name": "Allosauridae",
+    "cladeId": 6,
     "description": "Grandes carnívoros bípedes dominantes do Jurássico Superior."
   },
   {
     "id": 8,
     "name": "Ankylosauridae",
+    "cladeId": 3,
     "description": "Herbívoros fortemente blindados com clavas ósseas pesadas na cauda."
   },
   {
     "id": 9,
     "name": "Diplodocidae",
+    "cladeId": 8,
     "description": "Saurópodes extremamente longos com caudas em formato de chicote."
   },
   {
     "id": 10,
     "name": "Hadrosauridae",
+    "cladeId": 5,
     "description": "Conhecidos como dinossauros bico-de-pato, formavam rebanhos imensos."
   },
   {
     "id": 11,
     "name": "Spinosauridae",
-    "cladeId": 1,
+    "cladeId": 6,
     "description": "Terópodes com crânios alongados semelhantes aos de crocodilos."
   },
   {
     "id": 12,
     "name": "Brachiosauridae",
-    "cladeId": 2,
+    "cladeId": 4,
     "description": "Saurópodes com membros anteriores mais longos que os posteriores."
   },
   {
     "id": 13,
     "name": "Ceratopsidae",
-    "cladeId": 3,
+    "cladeId": 2,
     "description": "Dinossauros com chifres e adornos cranianos."
   },
   {
     "id": 14,
     "name": "Stegosauridae",
-    "cladeId": 4,
+    "cladeId": 3,
     "description": "Tireóforos conhecidos por placas ósseas nas costas e espigões na cauda."
   },
   {
@@ -82,55 +92,55 @@
   {
     "id": 16,
     "name": "Allosauridae",
-    "cladeId": 1,
+    "cladeId": 6,
     "description": "Grandes terópodes predadores do Jurássico Superior."
   },
   {
     "id": 17,
     "name": "Abelisauridae",
-    "cladeId": 1,
+    "cladeId": 7,
     "description": "Terópodes com focinhos curtos e braços extremamente reduzidos, comuns no hemisfério sul."
   },
   {
     "id": 18,
     "name": "Carcharodontosauridae",
-    "cladeId": 1,
+    "cladeId": 6,
     "description": "Terópodes gigantes com dentes serrilhados semelhantes aos de tubarões."
   },
   {
     "id": 19,
     "name": "Diplodocidae",
-    "cladeId": 2,
+    "cladeId": 8,
     "description": "Saurópodes extremamente longos, com caudas em forma de chicote e postura mais horizontal."
   },
   {
     "id": 20,
     "name": "Titanosauria",
-    "cladeId": 2,
+    "cladeId": 4,
     "description": "O clado dos maiores dinossauros saurópodes que já existiram, muito abundantes no Cretáceo."
   },
   {
     "id": 21,
     "name": "Hadrosauridae",
-    "cladeId": 4,
+    "cladeId": 5,
     "description": "Ornitópodes conhecidos como dinossauros 'bico-de-pato', muitos com cristas cranianas complexas."
   },
   {
     "id": 22,
     "name": "Iguanodontidae",
-    "cladeId": 4,
+    "cladeId": 5,
     "description": "Ornitópodes robustos com polegares em forma de esporão."
   },
   {
     "id": 23,
     "name": "Ankylosauridae",
-    "cladeId": 4,
+    "cladeId": 3,
     "description": "Tireóforos fortemente blindados com uma clava óssea pesada na ponta da cauda."
   },
   {
     "id": 24,
     "name": "Pachycephalosauridae",
-    "cladeId": 3,
+    "cladeId": 2,
     "description": "Dinossauros bípedes com crânios espessos em forma de domo."
   },
   {

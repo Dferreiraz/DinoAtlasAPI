@@ -3,5 +3,8 @@
   { "id": 2, "name": "Marginocephalia", "description": "Ornitísquios caracterizados por uma franja óssea na parte posterior do crânio." },
   { "id": 3, "name": "Thyreophora", "description": "Dinossauros encouraçados com placas ou espinhos ósseos." },
   { "id": 4, "name": "Macronaria", "description": "Saurópodes caracterizados pelas grandes narinas altas no crânio." },
-  { "id": 5, "name": "Ornithopoda", "description": "Herbívoros bípedes/quadrúpedes com bicos sofisticados para mastigação." }
+  { "id": 5, "name": "Ornithopoda", "description": "Herbívoros bípedes/quadrúpedes com bicos sofisticados para mastigação." },
+  { "id": 6, "name": "Tetanurae", "description": "Terópodes tetanuros, incluindo espinossaurídeos, alossaurídeos e carcarodontossaurídeos; grupo que também contém Coelurosauria." },
+  { "id": 7, "name": "Ceratosauria", "description": "Terópodes ceratossauros, incluindo abelissaurídeos e outros grupos de terópodes basais." },
+  { "id": 8, "name": "Diplodocoidea", "description": "Saurópodes neossaurópodes do clado Diplodocoidea, incluindo diplodocídeos, dicreossaurídeos e rebaquisaurídeos; grupo irmão de Macronaria." }
 ]
