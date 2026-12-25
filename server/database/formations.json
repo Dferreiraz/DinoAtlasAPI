@@ -42,6 +42,20 @@
     "description": "Formação argentina do Cretáceo Superior, lar do Carnotaurus e outros abelissaurídeos."
   },
   {
+    "id": 7,
+    "name": "Formação Candeleros",
+    "countryId": 6,
+    "periodId": 3,
+    "description": "Formação do Cretáceo na Patagônia argentina, parte do Grupo Neuquén, onde foi descoberto Giganotosaurus."
+  },
+  {
+    "id": 8,
+    "name": "Formação Sainte-Barbe Clays",
+    "countryId": 8,
+    "periodId": 3,
+    "description": "Formação do Cretáceo na Bélgica, famosa pelos esqueletos de Iguanodon descobertos em Bernissart."
+  },
+  {
     "id": 9,
     "name": "Formação Taynton Limestone",
     "countryId": 7,
@@ -63,11 +77,39 @@
     "description": "Formação na Ilha de Wight, Inglaterra, famosa por Baryonyx e outros dinossauros do Cretáceo Inferior."
   },
   {
+    "id": 12,
+    "name": "Formação La Amarga",
+    "countryId": 6,
+    "periodId": 3,
+    "description": "Formação do Cretáceo na província de Neuquén, Argentina, onde foi descoberto Amargasaurus."
+  },
+  {
     "id": 13,
     "name": "Formação Knollenmergel",
     "countryId": 9,
     "periodId": 1,
     "description": "Formação do Triássico Superior na Alemanha, contendo numerosos espécimes de Plateosaurus."
+  },
+  {
+    "id": 14,
+    "name": "Formação Chinle",
+    "countryId": 1,
+    "periodId": 1,
+    "description": "Formação do Triássico Superior no sudoeste dos Estados Unidos, famosa pelos fósseis de Coelophysis em Ghost Ranch."
+  },
+  {
+    "id": 15,
+    "name": "Formação Solnhofen",
+    "countryId": 9,
+    "periodId": 2,
+    "description": "Formação do Jurássico na Baviera, Alemanha, conhecida pela preservação excepcional de Archaeopteryx e outros fósseis."
+  },
+  {
+    "id": 16,
+    "name": "Formação Nemegt",
+    "countryId": 2,
+    "periodId": 3,
+    "description": "Formação do Cretáceo Superior no Deserto de Gobi, Mongólia, rica em fósseis de Tarbosaurus, Gallimimus e Deinocheirus."
   },
   {
     "id": 17,
@@ -84,6 +126,13 @@
     "description": "Formação canadense do Cretáceo Superior, preservando Edmontosaurus e Pachyrhinosaurus."
   },
   {
+    "id": 19,
+    "name": "Formação Iren Dabasu",
+    "countryId": 3,
+    "periodId": 3,
+    "description": "Formação do Cretáceo Superior na Mongólia Interior, China, onde foi descoberto Gigantoraptor."
+  },
+  {
     "id": 20,
     "name": "Formação Kayenta",
     "countryId": 1,
@@ -98,6 +147,27 @@
     "description": "Formação em Madagascar que preserva o Majungasaurus e um ecossistema único de isolados."
   },
   {
+    "id": 22,
+    "name": "Formação Mackunda",
+    "countryId": 14,
+    "periodId": 3,
+    "description": "Formação do Cretáceo em Queensland, Austrália, onde foi descoberto Muttaburrasaurus."
+  },
+  {
+    "id": 23,
+    "name": "Formação Hanson",
+    "countryId": 15,
+    "periodId": 2,
+    "description": "Formação do Jurássico Inferior na Antártida, onde foi descoberto Cryolophosaurus."
+  },
+  {
+    "id": 24,
+    "name": "Formação Yixian",
+    "countryId": 3,
+    "periodId": 3,
+    "description": "Formação do Cretáceo em Liaoning, China, parte do Grupo Jehol, famosa por fósseis com penas como Beipiaosaurus e Incisivosaurus."
+  },
+  {
     "id": 25,
     "name": "Formação Romualdo",
     "countryId": 16,
@@ -110,5 +180,145 @@
     "countryId": 17,
     "periodId": 3,
     "description": "Formação no Níger, parte do Grupo Tegama, lar do Suchomimus e Nigersaurus."
+  },
+  {
+    "id": 27,
+    "name": "Formação Jingangkou",
+    "countryId": 3,
+    "periodId": 3,
+    "description": "Formação do Cretáceo Superior no Grupo Wangshi, em Shandong, China, onde foi descoberto Tsintaosaurus."
+  },
+  {
+    "id": 28,
+    "name": "Formação Huincul",
+    "countryId": 6,
+    "periodId": 3,
+    "description": "Formação do Cretáceo na Patagônia argentina, parte do Grupo Neuquén, onde foi descoberto Argentinosaurus."
+  },
+  {
+    "id": 29,
+    "name": "Formação Cerro Fortaleza",
+    "countryId": 6,
+    "periodId": 3,
+    "description": "Formação do Cretáceo Superior na província de Santa Cruz, Argentina, onde foi descoberto Dreadnoughtus."
+  },
+  {
+    "id": 30,
+    "name": "Formação Portezuelo",
+    "countryId": 6,
+    "periodId": 3,
+    "description": "Formação do Cretáceo Superior na Patagônia argentina, parte do Grupo Neuquén, onde foi descoberto Megaraptor."
+  },
+  {
+    "id": 31,
+    "name": "Formação Cerro Barcino",
+    "countryId": 6,
+    "periodId": 3,
+    "description": "Formação do Cretáceo na província de Chubut, Argentina, onde foi descoberto Patagotitan."
+  },
+  {
+    "id": 32,
+    "name": "Formação Kimmeridge Clay",
+    "countryId": 7,
+    "periodId": 2,
+    "description": "Formação do Jurássico na Inglaterra, conhecida por fósseis marinhos e por Dacentrurus."
+  },
+  {
+    "id": 33,
+    "name": "Formação Oxford Clay",
+    "countryId": 7,
+    "periodId": 2,
+    "description": "Formação do Jurássico na Inglaterra, famosa por fósseis marinhos e onde foi descoberto Eustreptospondylus."
+  },
+  {
+    "id": 34,
+    "name": "Formação Charmouth Mudstone",
+    "countryId": 7,
+    "periodId": 2,
+    "description": "Formação do Jurássico em Dorset, Inglaterra, onde foram encontrados fósseis de Scelidosaurus."
+  },
+  {
+    "id": 35,
+    "name": "Formação Fruitland",
+    "countryId": 1,
+    "periodId": 3,
+    "description": "Formação do Cretáceo Superior no Novo México, Estados Unidos, onde foi descoberto Pentaceratops."
+  },
+  {
+    "id": 36,
+    "name": "Formação Two Medicine",
+    "countryId": 1,
+    "periodId": 3,
+    "description": "Formação do Cretáceo Superior em Montana, Estados Unidos, onde foi descoberto Bambiraptor."
+  },
+  {
+    "id": 37,
+    "name": "Formação Ischigualasto",
+    "countryId": 6,
+    "periodId": 1,
+    "description": "Formação do Triássico Superior na Argentina, conhecida por fósseis de Eoraptor, Herrerasaurus e Panphagia."
+  },
+  {
+    "id": 38,
+    "name": "Formação Lufeng",
+    "countryId": 3,
+    "periodId": 2,
+    "description": "Formação do Jurássico Inferior em Yunnan, China, onde foi descoberto Lufengosaurus."
+  },
+  {
+    "id": 39,
+    "name": "Formação Shishugou",
+    "countryId": 3,
+    "periodId": 2,
+    "description": "Formação do Jurássico em Xinjiang, China, onde foi descoberto Monolophosaurus."
+  },
+  {
+    "id": 40,
+    "name": "Formação Shaximiao",
+    "countryId": 3,
+    "periodId": 2,
+    "description": "Formação do Jurássico em Sichuan, China, onde foi descoberto Omeisaurus."
+  },
+  {
+    "id": 41,
+    "name": "Formação Santa Maria",
+    "countryId": 16,
+    "periodId": 1,
+    "description": "Formação do Triássico Superior no Rio Grande do Sul, Brasil, onde foi descoberto Staurikosaurus."
+  },
+  {
+    "id": 42,
+    "name": "Formação Eumeralla",
+    "countryId": 14,
+    "periodId": 3,
+    "description": "Formação do Cretáceo na Vitória, Austrália, onde foram encontrados fósseis de Leaellynasaura."
+  },
+  {
+    "id": 43,
+    "name": "Formação Snow Hill Island",
+    "countryId": 15,
+    "periodId": 3,
+    "description": "Formação do Cretáceo Superior na Antártida, onde foi descoberto Antarctopelta."
+  },
+  {
+    "id": 44,
+    "name": "Formação Jiufotang",
+    "countryId": 3,
+    "periodId": 3,
+    "description": "Formação do Cretáceo em Liaoning, China, conhecida por fósseis com penas como Microraptor."
+  },
+  {
+    "id": 45,
+    "name": "Formação Hongtuya",
+    "countryId": 3,
+    "periodId": 3,
+    "description": "Formação do Cretáceo Superior no Grupo Wangshi, em Shandong, China, onde foi descoberto Shantungosaurus."
+  },
+  {
+    "id": 46,
+    "name": "Formação Painten",
+    "countryId": 9,
+    "periodId": 2,
+    "description": "Formação do Jurássico na Baviera, Alemanha, conhecida por fósseis lagunares como Compsognathus."
   }
 ]

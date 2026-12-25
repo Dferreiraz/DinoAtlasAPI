@@ -55,8 +55,10 @@ describe('Integridade dos dados JSON', () => {
       expect(tables.dinosaurs).toHaveLength(100);
       expect(tables.discoveries).toHaveLength(100);
       expect(tables.images).toHaveLength(100);
-      expect(tables.formations).toHaveLength(16);
+      expect(tables.formations).toHaveLength(46);
       expect(tables.families).toHaveLength(25);
+      expect(tables.clades).toHaveLength(8);
+      expect(tables.classifications).toHaveLength(3);
       expect(tables.periods).toHaveLength(3);
       expect(tables.epochs).toHaveLength(5);
       expect(tables.countries).toHaveLength(17);
@@ -397,7 +399,94 @@ describe('Integridade dos dados JSON', () => {
     });
   });
 
+  describe('Taxonomia', () => {
+    // Matriz classificação → clados permitidos:
+    // Theropoda → Coelurosauria, Tetanurae, Ceratosauria;
+    // Sauropodomorpha → Macronaria, Diplodocoidea;
+    // Ornithischia → Marginocephalia, Thyreophora, Ornithopoda.
+    const ALLOWED_CLADES_BY_CLASSIFICATION = {
+      1: [1, 6, 7],
+      2: [4, 8],
+      3: [2, 3, 5]
+    };
+
+    // Clado esperado para cada nome de família (canônica ou legada duplicada).
+    const EXPECTED_FAMILY_CLADE_BY_NAME = {
+      Tyrannosauridae: 1,
+      Dromaeosauridae: 1,
+      Therizinosauridae: 1,
+      Ceratopsidae: 2,
+      Pachycephalosauridae: 2,
+      Stegosauridae: 3,
+      Ankylosauridae: 3,
+      Brachiosauridae: 4,
+      Titanosauria: 4,
+      Hadrosauridae: 5,
+      Iguanodontidae: 5,
+      Spinosauridae: 6,
+      Allosauridae: 6,
+      Carcharodontosauridae: 6,
+      Abelisauridae: 7,
+      Diplodocidae: 8
+    };
+
+    it('todas as famílias têm cladeId existente e coerente com a taxonomia esperada', () => {
+      const cladeIds = idsOf(tables.clades);
+      const knownNames = [...new Set(tables.families.map((family) => family.name))].sort();
+
+      expect(knownNames).toEqual(Object.keys(EXPECTED_FAMILY_CLADE_BY_NAME).sort());
+
+      for (const family of tables.families) {
+        expect(Number.isSafeInteger(family.cladeId)).toBe(true);
+        expect(cladeIds.has(family.cladeId)).toBe(true);
+        expect(family.cladeId).toBe(EXPECTED_FAMILY_CLADE_BY_NAME[family.name]);
+      }
+    });
+
+    it('cada dinossauro é coerente com a classificação, o clado e a família', () => {
+      const families = byId(tables.families);
+      const mismatches = [];
+
+      for (const dinosaur of tables.dinosaurs) {
+        const family = families.get(dinosaur.familyId);
+        const allowedClades = ALLOWED_CLADES_BY_CLASSIFICATION[dinosaur.classificationId];
+
+        if (!family) {
+          mismatches.push(`${dinosaur.id}:família inexistente`);
+          continue;
+        }
+        if (dinosaur.cladeId !== family.cladeId) {
+          mismatches.push(
+            `${dinosaur.id}: clade ${dinosaur.cladeId} ≠ clade da família ${dinosaur.familyId} (${family.cladeId})`
+          );
+        }
+        if (!allowedClades || !allowedClades.includes(dinosaur.cladeId)) {
+          mismatches.push(
+            `${dinosaur.id}: clade ${dinosaur.cladeId} incompatível com classificação ${dinosaur.classificationId}`
+          );
+        }
+      }
+
+      expect(mismatches).toEqual([]);
+    });
+
+    it('cada clado cadastrado é utilizado por ao menos um dinossauro', () => {
+      const usedCladeIds = new Set(tables.dinosaurs.map((dinosaur) => dinosaur.cladeId));
+      const unused = tables.clades
+        .filter((clade) => !usedCladeIds.has(clade.id))
+        .map((clade) => clade.id);
+
+      expect(unused).toEqual([]);
+    });
+  });
+
   describe('Allowlist de pendências de formações', () => {
+    it('não há pendências de formação remanescentes na allowlist', () => {
+      expect(ORPHAN_FORMATION_REFERENCES).toEqual([]);
+      expect(FORMATION_PERIOD_MISMATCHES).toEqual([]);
+      expect(FORMATION_COUNTRY_MISMATCHES).toEqual([]);
+    });
+
     it('as formações órfãs coincidem exatamente com a allowlist', () => {
       const formationIds = idsOf(tables.formations);
       const actual = [];
