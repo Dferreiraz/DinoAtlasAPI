@@ -1,14 +1,15 @@
 const request = require('supertest');
 const app = require('../server/app');
 
-describe('DinoAtlas API V2.4 - Testes de Regressão e Qualidade', () => {
+describe('DinoAtlas API 2.5.0 - Testes de Regressão e Qualidade', () => {
   
   describe('Endpoints Globais', () => {
-    it('GET /api/status - Deve retornar online e versão 2.4.x', async () => {
+    it('GET /api/status - Deve retornar online e versão 2.5.0', async () => {
       const res = await request(app).get('/api/status');
       expect(res.statusCode).toEqual(200);
       expect(res.body.success).toBe(true);
       expect(res.body.data.status).toBe('online');
+      expect(res.body.data.version).toBe('2.5.0');
     });
 
     it('GET /rota-inexistente - Deve retornar erro 404 padronizado', async () => {
@@ -19,7 +20,7 @@ describe('DinoAtlas API V2.4 - Testes de Regressão e Qualidade', () => {
     });
   });
 
-  describe('Validações (V2.4)', () => {
+  describe('Validações (V2.5)', () => {
     it('GET /api/dinosaurs/abc - Deve barrar ID que não é número (400 Bad Request)', async () => {
       const res = await request(app).get('/api/dinosaurs/abc');
       expect(res.statusCode).toEqual(400);
@@ -33,7 +34,7 @@ describe('DinoAtlas API V2.4 - Testes de Regressão e Qualidade', () => {
     });
   });
 
-  describe('Endpoints de Dinossauros (V2.0 e V2.3)', () => {
+  describe('Endpoints de Dinossauros (V2.5)', () => {
     it('GET /api/dinosaurs - Deve retornar a lista de dinossauros paginada', async () => {
       const res = await request(app).get('/api/dinosaurs');
       expect(res.statusCode).toEqual(200);

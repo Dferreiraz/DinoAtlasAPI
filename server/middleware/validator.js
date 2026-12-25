@@ -12,6 +12,9 @@ const {
   isSingleString,
   RELATION_FILTERS,
   NUMERIC_FILTERS,
+  ID_EXACT_FILTERS,
+  MEASURE_EXACT_FILTERS,
+  TEXT_EXACT_FILTERS,
   DINOSAUR_SORT_FIELDS,
   SORT_ORDERS,
   LIMITS
@@ -136,7 +139,8 @@ const validateSearch = (req, res, next) => {
   next();
 };
 
-// Valida filtros de relacionamento e filtros numéricos suportados.
+// Valida filtros suportados. Parâmetros fora da allowlist (incluindo nomes
+// arbitrários terminados em Min/Max) são ignorados por compatibilidade.
 const validateFilters = (req, res, next) => {
   for (const key of RELATION_FILTERS) {
     if (req.query[key] === undefined) continue;
@@ -160,6 +164,39 @@ const validateFilters = (req, res, next) => {
     }
   }
 
+  for (const key of ID_EXACT_FILTERS) {
+    if (req.query[key] === undefined) continue;
+
+    if (parseStrictInteger(req.query[key], { min: 1 }) === null) {
+      return badRequest(
+        res,
+        `O parâmetro '${key}' deve ser um número inteiro positivo.`
+      );
+    }
+  }
+
+  for (const key of MEASURE_EXACT_FILTERS) {
+    if (req.query[key] === undefined) continue;
+
+    if (parseStrictNumber(req.query[key], { min: 0 }) === null) {
+      return badRequest(
+        res,
+        `O parâmetro '${key}' deve ser um número maior ou igual a zero.`
+      );
+    }
+  }
+
+  for (const key of TEXT_EXACT_FILTERS) {
+    if (req.query[key] === undefined) continue;
+
+    if (!isSingleString(req.query[key])) {
+      return badRequest(
+        res,
+        `O parâmetro '${key}' deve ser um texto único.`
+      );
+    }
+  }
+
   next();
 };
 
@@ -167,14 +204,30 @@ const validateFilters = (req, res, next) => {
 const validateNameParam = (req, res, next) => {
   const name = req.params.name;
 
-  if (!isSingleString(name) || name.trim().length > LIMITS.MAX_SEARCH_LENGTH) {
+  if (!isSingleString(name)) {
     return badRequest(
       res,
       `O parâmetro 'name' deve ter no máximo ${LIMITS.MAX_SEARCH_LENGTH} caracteres.`
     );
   }
 
-  req.validatedName = name.trim();
+  const normalized = name.trim();
+
+  if (normalized.length === 0) {
+    return badRequest(
+      res,
+      "O parâmetro 'name' não pode ser vazio ou conter apenas espaços."
+    );
+  }
+
+  if (normalized.length > LIMITS.MAX_SEARCH_LENGTH) {
+    return badRequest(
+      res,
+      `O parâmetro 'name' deve ter no máximo ${LIMITS.MAX_SEARCH_LENGTH} caracteres.`
+    );
+  }
+
+  req.validatedName = normalized;
   next();
 };
 

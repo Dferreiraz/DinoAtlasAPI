@@ -103,6 +103,40 @@ const NUMERIC_FILTERS = Object.freeze([
   'estimatedSpeedMax'
 ]);
 
+// Campos de ID que podem ser filtrados por igualdade exata.
+const ID_EXACT_FILTERS = Object.freeze([
+  'id',
+  'discoveryId',
+  'imageId'
+]);
+
+// Medidas físicas que podem ser filtradas por igualdade exata.
+const MEASURE_EXACT_FILTERS = Object.freeze([
+  'length',
+  'height',
+  'weight',
+  'estimatedSpeed'
+]);
+
+// Campos textuais escalares que podem ser filtrados por igualdade exata.
+const TEXT_EXACT_FILTERS = Object.freeze([
+  'name',
+  'scientificName',
+  'meaning',
+  'species',
+  'genus',
+  'status',
+  'description'
+]);
+
+// Allowlist completa de parâmetros de filtragem exata aceitos.
+const EXACT_FILTERS = Object.freeze([
+  ...RELATION_FILTERS,
+  ...ID_EXACT_FILTERS,
+  ...MEASURE_EXACT_FILTERS,
+  ...TEXT_EXACT_FILTERS
+]);
+
 // Campos realmente existentes em dinosaurs.json que podem ser ordenados.
 // `year` pertence a discoveries.json e não é aceito aqui.
 const DINOSAUR_SORT_FIELDS = Object.freeze([
@@ -144,6 +178,10 @@ module.exports = {
   isSingleString,
   RELATION_FILTERS,
   NUMERIC_FILTERS,
+  ID_EXACT_FILTERS,
+  MEASURE_EXACT_FILTERS,
+  TEXT_EXACT_FILTERS,
+  EXACT_FILTERS,
   DINOSAUR_SORT_FIELDS,
   SORT_ORDERS,
   LIMITS

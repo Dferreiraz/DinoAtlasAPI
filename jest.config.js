@@ -7,8 +7,14 @@ module.exports = {
   testTimeout: 20000,
   coverageDirectory: 'coverage',
   collectCoverageFrom: [
-    'server/**/*.js',
-    '!server/app.js',
-    '!server/createApp.js'
-  ]
+    'server/**/*.js'
+  ],
+  coverageThreshold: {
+    global: {
+      statements: 95,
+      branches: 85,
+      functions: 95,
+      lines: 95
+    }
+  }
 };

@@ -7,7 +7,8 @@ atendidos pelo resultado.
 
 > **Validação (AUDIT-007):** parâmetros inválidos, repetidos ou em formato de
 > array/objeto retornam **400 Bad Request** com uma mensagem pública segura.
-> Parâmetros desconhecidos continuam sendo ignorados por compatibilidade.
+> Parâmetros desconhecidos continuam sendo ignorados por compatibilidade,
+> inclusive nomes arbitrários terminados em `Min`/`Max`.
 
 ---
 
@@ -63,6 +64,30 @@ Regras:
 ```
 
 A consulta acima combina o período geológico com o tipo de dieta.
+
+---
+
+## 🎯 Filtros Exatos
+
+Além dos filtros relacionais e de faixa, a listagem aceita igualdade exata para
+campos escalares do registro, desde que na allowlist documentada abaixo.
+
+| Grupo | Parâmetros | Tipo e regras |
+| :---- | :--------- | :------------ |
+| IDs | `id`, `discoveryId`, `imageId` | Inteiro positivo (`>= 1`), zeros à esquerda aceitos. |
+| Medidas | `length`, `height`, `weight`, `estimatedSpeed` | Decimal não negativo (`>= 0`), comparado por igualdade numérica (`20` = `20.0`). |
+| Texto | `name`, `scientificName`, `meaning`, `species`, `genus`, `status`, `description` | Texto único; comparação exata e sensível a maiúsculas (`name=Alpha` ≠ `name=alpha`). |
+
+- Valores inválidos, repetidos ou em formato de array/objeto retornam **400**.
+- `characteristics`, `curiosities` e `sources` não são filtráveis.
+- Para busca parcial e insensível a maiúsculas, use `search` ou a rota
+  `/api/dinosaurs/name/:name`.
+
+### Exemplo
+
+```http
+/api/dinosaurs?id=01&status=Válido
+```
 
 ---
 
@@ -176,14 +201,16 @@ Retorna os resultados ordenados pelo peso, do maior para o menor.
 | Parâmetro sintaticamente inválido                     | 400    |
 | Parâmetro repetido, array ou objeto                   | 400    |
 | `sort` fora da allowlist ou `order` inválido          | 400    |
+| Parâmetro desconhecido fora da allowlist (`*Min`/`*Max` inclusive) | Ignorado |
 | Recurso com ID válido, mas inexistente                | 404    |
 | Recurso com ID sintaticamente inválido                | 400    |
 | Rota inexistente                                      | 404    |
 | Payload acima do limite                               | 413    |
 | Muitas requisições                                    | 429    |
 
-> **Compatibilidade:** parâmetros desconhecidos (por exemplo
-> `?parametroInexistente=abc`) continuam ignorados nesta versão. A decisão é
+> **Compatibilidade:** parâmetros fora das allowlists documentadas (por exemplo,
+> `?parametroInexistente=abc`, `?fooMin=5` ou `?fooMax=10`) são ignorados e não
+> alteram o resultado, incluindo sufixos `Min`/`Max` desconhecidos. A decisão é
 > preservar o comportamento anterior e será reavaliada em versões futuras.
 
 ---

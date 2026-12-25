@@ -59,7 +59,7 @@ describe('utils/filtering', () => {
     expect(result.map((item) => item.id)).toEqual([1, 2]);
   });
 
-  it('mantém a comparação textual para campos string', () => {
+  it('mantém a comparação textual exata e sensível a maiúsculas', () => {
     const result = filterData(dataset, { name: 'Alpha' });
     expect(result.map((item) => item.id)).toEqual([1]);
     expect(filterData(dataset, { name: 'alpha' })).toEqual([]);
@@ -103,6 +103,24 @@ describe('utils/filtering', () => {
   it('ignora filtros de campos inexistentes', () => {
     const result = filterData(dataset, { campoInexistente: 'valor' });
     expect(result.map((item) => item.id)).toEqual([1, 2, 3]);
+  });
+
+  it('ignora parâmetros desconhecidos, inclusive sufixos Min e Max', () => {
+    const result = filterData(dataset, {
+      foo: 'bar',
+      fooMin: '5',
+      fooMax: '10',
+      barMin: 'abc',
+      barMax: '1,5'
+    });
+    expect(result.map((item) => item.id)).toEqual([1, 2, 3]);
+  });
+
+  it('aplica filtros exatos de ID e de medida da allowlist', () => {
+    expect(filterData(dataset, { id: '01' }).map((item) => item.id)).toEqual([1]);
+    expect(filterData(dataset, { id: '3' }).map((item) => item.id)).toEqual([3]);
+    expect(filterData(dataset, { length: '20' }).map((item) => item.id)).toEqual([2]);
+    expect(filterData(dataset, { length: '20.0' }).map((item) => item.id)).toEqual([2]);
   });
 
   it('elimina todos os itens quando o limite mínimo é inválido', () => {

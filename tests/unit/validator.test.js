@@ -347,6 +347,89 @@ describe('middleware/validator', () => {
       expect(next).not.toHaveBeenCalled();
       expect(res.statusCode).toBe(400);
     });
+
+    it.each(['id', 'discoveryId', 'imageId'])(
+      'aceita %s como inteiro positivo da allowlist exata',
+      (filter) => {
+        const { res, next } = run(validateFilters, { query: { [filter]: '01' } });
+        expect(next).toHaveBeenCalledTimes(1);
+        expect(res.statusCode).toBeNull();
+      }
+    );
+
+    it.each(['id', 'discoveryId', 'imageId'])(
+      'rejeita %s inválido na allowlist exata',
+      (filter) => {
+        for (const value of ['abc', '0', '1.5', '-1', '', ['1', '2']]) {
+          const { res, next } = run(validateFilters, { query: { [filter]: value } });
+          expect(next).not.toHaveBeenCalled();
+          expect(res.statusCode).toBe(400);
+          expect(res.body.message).toBe(
+            `O parâmetro '${filter}' deve ser um número inteiro positivo.`
+          );
+        }
+      }
+    );
+
+    it.each(['length', 'height', 'weight', 'estimatedSpeed'])(
+      'aceita %s como decimal não negativo da allowlist exata',
+      (filter) => {
+        for (const value of ['0', '0.5', '12.34', '01.5']) {
+          const { res, next } = run(validateFilters, { query: { [filter]: value } });
+          expect(next).toHaveBeenCalledTimes(1);
+          expect(res.statusCode).toBeNull();
+        }
+      }
+    );
+
+    it.each(['length', 'height', 'weight', 'estimatedSpeed'])(
+      'rejeita %s inválido na allowlist exata',
+      (filter) => {
+        for (const value of ['abc', '-1', '1.5.2', '1,5', '1e3', '']) {
+          const { res, next } = run(validateFilters, { query: { [filter]: value } });
+          expect(next).not.toHaveBeenCalled();
+          expect(res.statusCode).toBe(400);
+          expect(res.body.message).toBe(
+            `O parâmetro '${filter}' deve ser um número maior ou igual a zero.`
+          );
+        }
+      }
+    );
+
+    it.each([
+      'name',
+      'scientificName',
+      'meaning',
+      'species',
+      'genus',
+      'status',
+      'description'
+    ])('aceita %s como texto único da allowlist exata', (filter) => {
+      const { res, next } = run(validateFilters, {
+        query: { [filter]: 'Tyrannosaurus Rex' }
+      });
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(res.statusCode).toBeNull();
+    });
+
+    it.each([
+      'name',
+      'scientificName',
+      'meaning',
+      'species',
+      'genus',
+      'status',
+      'description'
+    ])('rejeita %s que não seja texto único', (filter) => {
+      for (const value of [['a', 'b'], { foo: 'bar' }]) {
+        const { res, next } = run(validateFilters, { query: { [filter]: value } });
+        expect(next).not.toHaveBeenCalled();
+        expect(res.statusCode).toBe(400);
+        expect(res.body.message).toBe(
+          `O parâmetro '${filter}' deve ser um texto único.`
+        );
+      }
+    });
   });
 
   describe('validateNameParam', () => {
@@ -357,6 +440,19 @@ describe('middleware/validator', () => {
       expect(req.validatedName).toBe('Rex');
       expect(res.statusCode).toBeNull();
     });
+
+    it.each(['', ' ', '   ', '\t\n'])(
+      'rejeita nome vazio ou somente com espaços: %p',
+      (name) => {
+        const { res, next } = run(validateNameParam, { params: { name } });
+        expect(next).not.toHaveBeenCalled();
+        expect(res.statusCode).toBe(400);
+        expect(res.body).toEqual({
+          success: false,
+          message: "O parâmetro 'name' não pode ser vazio ou conter apenas espaços."
+        });
+      }
+    );
 
     it('rejeita nome acima de 100 caracteres', () => {
       const { res, next } = run(validateNameParam, {

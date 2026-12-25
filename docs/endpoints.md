@@ -114,9 +114,11 @@ as rotas de dados baseiam-se no método `GET`.
   (parcial e *case-insensitive*).
 - **Método:** `GET`
 - **URL:** `/api/dinosaurs/name/:name`
-- **Parâmetros de Rota:** `name` (string, no máximo 100 caracteres).
-- **Resposta Esperada:** Array de objetos correspondentes ou **404** quando não
-  houver correspondência.
+- **Parâmetros de Rota:** `name` (string não vazia, no máximo 100 caracteres;
+  espaços nas extremidades são removidos).
+- **Resposta Esperada:** Array de objetos correspondentes; **404** quando não
+  houver correspondência; **400** para nome vazio, apenas espaços ou acima de
+  100 caracteres.
 
 ### Buscar Imagens do Dinossauro
 - **Descrição:** Retorna exclusivamente os registros de mídia (imagens e

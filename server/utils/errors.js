@@ -24,24 +24,32 @@ class AppError extends Error {
   }
 }
 
+const { sanitizePath } = require('../middleware/logger');
+
 /**
- * Registra um erro interno com contexto da requisição e stack trace.
+ * Registra um erro interno com contexto da requisição.
+ * Por padrão inclui o stack trace; erros operacionais 4xx podem usar
+ * `includeStack: false` para registrar apenas a mensagem, sem stack.
  * Nunca deve ser usado para registrar corpos de requisição ou dados sensíveis.
  *
  * @param {String} context - Origem do erro (ex: 'dinosaurs').
  * @param {Error|*} error - Erro capturado.
  * @param {Object} [req] - Requisição Express, quando disponível.
+ * @param {Object} [options]
+ * @param {Boolean} [options.includeStack=true] - Inclui stack trace de Error.
  */
-const logError = (context, error, req) => {
+const logError = (context, error, req, { includeStack = true } = {}) => {
   const method = req && req.method ? req.method : 'N/A';
-  const url = req && (req.originalUrl || req.url) ? (req.originalUrl || req.url) : 'N/A';
+  const rawUrl = req && (req.originalUrl || req.url) ? (req.originalUrl || req.url) : null;
+  const url = rawUrl ? sanitizePath(rawUrl) : 'N/A';
   const requestId = req && req.id ? req.id : 'N/A';
   const code = error && error.code ? ` code=${error.code}` : '';
+  const header = `[${context}] ${method} ${url} requestId=${requestId}${code}`;
 
   if (error instanceof Error) {
-    console.error(`[${context}] ${method} ${url} requestId=${requestId}${code}`, error.stack || error.message);
+    console.error(header, includeStack ? (error.stack || error.message) : error.message);
   } else {
-    console.error(`[${context}] ${method} ${url} requestId=${requestId}${code}`, error);
+    console.error(header, error);
   }
 };
 

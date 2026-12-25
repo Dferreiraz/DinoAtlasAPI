@@ -70,7 +70,15 @@ const getDinosaurById = async (req, res) => {
 const getDinosaurByName = async (req, res) => {
   try {
     const rawName = req.validatedName !== undefined ? req.validatedName : req.params.name;
-    const nameParam = rawName.toLowerCase().trim();
+    const normalizedName = typeof rawName === 'string' ? rawName.trim() : '';
+
+    if (normalizedName.length === 0) {
+      return res.status(STATUS_CODES.BAD_REQUEST).json(
+        errorResponse("O parâmetro 'name' não pode ser vazio ou conter apenas espaços.")
+      );
+    }
+
+    const nameParam = normalizedName.toLowerCase();
     const data = await jsonRepository.getDatabase(DINOSAURS_FILE);
 
     let results = data.filter(d => d.name.toLowerCase().includes(nameParam));

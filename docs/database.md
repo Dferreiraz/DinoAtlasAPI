@@ -33,7 +33,7 @@ deploy com múltiplas instâncias cada uma mantém a própria cópia.
 
 | Arquivo | Conteúdo atual |
 | ------- | -------------- |
-| `dinosaurs.json` | 100 dinossauros com dados descritivos, medidas e referências. |
+| `dinosaurs.json` | 100 dinossauros com dados descritivos, medidas e referências (28 campos por registro, sem `environmentId`). |
 | `discoveries.json` | 100 registros de descoberta. |
 | `images.json` | 100 registros de mídia (imagem, thumbnail, autor e licença). |
 | `formations.json` | 16 formações geológicas. |
@@ -78,8 +78,8 @@ com a seguinte regra:
 - quando `modified` é `false`, `modification` vazio (`""`) é válido e indica que
   nenhuma alteração foi registrada.
 
-Situação atual: 100 registros, sendo 60 com `modified: true` e `modification`
-preenchido, e 40 com `modified: false` e `modification` vazio. Não há valores
+Situação atual: 100 registros, sendo 50 com `modified: true` e `modification`
+preenchido, e 50 com `modified: false` e `modification` vazio. Não há valores
 nulos ou ausentes. O campo `modification` não é obrigatório quando `modified` é
 `false` e não deve ser preenchido artificialmente.
 
@@ -102,7 +102,9 @@ decisão documental ou científica sobre sua tradução ou padronização.
 A suíte `tests/data/integrity.test.js` valida:
 
 - IDs únicos;
+- conjunto exato dos 28 campos de cada dinossauro (sem `environmentId`);
 - tipos esperados;
+- contagem de 50 imagens `modified: true` e 50 `modified: false`;
 - referências existentes;
 - reciprocidade entre dinossauros, descobertas e imagens;
 - coerência entre época e período;

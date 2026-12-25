@@ -1,5 +1,7 @@
 const request = require('supertest');
 const { createTestApp } = require('../helpers/app');
+const packageJson = require('../../package.json');
+const metadata = require('../../server/database/metadata.json');
 
 const app = createTestApp();
 
@@ -71,6 +73,25 @@ describe('Documentação em /docs', () => {
       const res = await request(app).get('/docs');
 
       expect((res.text.match(/doc-endpoint__metodo/g) || [])).toHaveLength(36);
+    });
+
+    it('exibe a versão publicada de package.json e o lastUpdate de metadata.json', async () => {
+      const res = await request(app).get('/docs');
+
+      expect(res.text).toContain(`<strong>${packageJson.version}</strong>`);
+      expect(res.text).toContain(`"version": "${packageJson.version}"`);
+      expect(res.text).not.toContain('ainda não foi publicada');
+      expect(res.text).not.toContain('2.4.5');
+      expect(res.text).toContain(`"lastUpdate": "${metadata.lastUpdate}"`);
+      expect(res.text).not.toContain('2026-08-30');
+    });
+
+    it('documenta nome vazio como 400 e parâmetros desconhecidos como ignorados', async () => {
+      const res = await request(app).get('/docs');
+
+      expect(res.text).toContain('vazio ou apenas espaços');
+      expect(res.text).toContain('fooMin');
+      expect(res.text).toContain('são ignorados');
     });
   });
 

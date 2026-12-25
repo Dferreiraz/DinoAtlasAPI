@@ -11,7 +11,7 @@ exceção dos arquivos estáticos servidos pela interface pública.
 | **200** | `OK` | A requisição foi bem-sucedida e os dados foram retornados. |
 | **400** | `Bad Request` | Parâmetro inválido, repetido, fora da faixa ou em formato de array/objeto. |
 | **404** | `Not Found` | O recurso solicitado não existe ou a rota é desconhecida. |
-| **413** | `Payload Too Large` | O corpo da requisição excede o limite de 100 KB. |
+| **413** | `Payload Too Large` | O corpo da requisição excede o limite explícito de 100 KB (`limit: '100kb'` nos parsers JSON e URL-encoded). |
 | **429** | `Too Many Requests` | O limite de requisições por IP foi excedido. |
 | **500** | `Internal Server Error` | Erro interno inesperado no servidor. |
 
@@ -64,6 +64,10 @@ Todas as respostas de erro seguem o mesmo contrato mínimo:
 > Consumidores devem utilizar apenas `success` e `message`. Detalhes técnicos,
 > stack trace, caminhos internos, códigos de sistema operacional e mensagens de
 > parser são registrados exclusivamente nos logs do servidor.
+>
+> **Observabilidade:** erros operacionais `4xx` são registrados sem stack trace
+> e com a URL sanitizada (sem query string); apenas falhas `5xx` preservam o
+> stack nos logs internos. As respostas públicas nunca incluem esses detalhes.
 
 ### Exemplos de erro
 
@@ -126,6 +130,10 @@ Todas as respostas de erro seguem o mesmo contrato mínimo:
 | Cabeçalho | Descrição |
 | --------- | --------- |
 | `X-Request-Id` | Identificador da requisição, útil para correlacionar logs. Um valor válido enviado pelo cliente é reaproveitado; caso contrário, um UUID é gerado. |
+| `RateLimit-Policy` | Política de rate limiting aplicada à janela atual. |
 | `RateLimit-Limit` | Limite configurado para a janela atual. |
 | `RateLimit-Remaining` | Requisições restantes na janela. |
+| `RateLimit-Reset` | Segundos restantes até a janela atual ser reaberta. |
 | `Retry-After` | Segundos até poder tentar novamente, presente em respostas 429. |
+| `Access-Control-Allow-Headers` | Cabeçalhos permitidos no preflight CORS: `Content-Type`, `Authorization` e `X-Request-Id`. |
+| `Access-Control-Expose-Headers` | Cabeçalhos legíveis pelo navegador: `X-Request-Id`, `RateLimit-Policy`, `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` e `Retry-After`. |

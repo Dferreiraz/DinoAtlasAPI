@@ -120,7 +120,7 @@
         </div>
 
         <div class="doc-nota doc-nota--info">
-          <strong>Versão em execução.</strong> O campo <code>version</code> de <code>GET /api</code> reflete a instância consultada. Neste repositório o código prepara a versão <strong>2.5.0</strong>, que ainda não foi publicada; a última release pública é a <strong>2.4.5</strong>. Sempre confirme a versão na resposta de <code>GET /api</code>.
+          <strong>Versão em execução.</strong> O campo <code>version</code> de <code>GET /api</code> reflete a instância consultada. Neste repositório o código corresponde à versão <strong>2.5.0</strong>, publicada em 11/11/2026 (release/tag <code>2.5.0</code>). Sempre confirme a versão na resposta de <code>GET /api</code>.
         </div>
 
         <p>Comece por <a href="#primeiros-passos">Primeiros passos</a> para fazer a primeira requisição ou consulte diretamente o <a href="#recursos-endpoints">inventário de recursos</a>.</p>
@@ -244,7 +244,7 @@ console.log(corpo.meta);</code></pre>
     "totalEndpoints": 36,
     "author": "Davi Ferreira",
     "github": "https://github.com/Dferreiraz/DinoAtlasAPI",
-    "lastUpdate": "2026-08-30"
+    "lastUpdate": "2026-12-25"
   }
 }</code></pre>
         </div>
@@ -453,7 +453,7 @@ console.log(corpo.meta);</code></pre>
         </div>
 
         <div class="doc-nota doc-nota--info">
-          <strong>Identificação para rate limiting.</strong> Em produção, a API identifica o cliente pelo cabeçalho encaminhado pela infraestrutura (<code>CF-Connecting-IP</code>). Em execução local, usa o IP da conexão. Você não precisa configurar nada para isso.
+          <strong>Identificação para rate limiting.</strong> Em produção, a API identifica o cliente pelo cabeçalho encaminhado pela infraestrutura (<code>CF-Connecting-IP</code>). Sem esse cabeçalho, inclusive em execução local direta, as requisições compartilham o bucket <code>unidentified</code>. Você não precisa configurar nada para isso.
         </div>
 
         <h3>Exemplo de requisição mínima</h3>
@@ -611,7 +611,7 @@ X-Request-Id: 2f6c1a9e-4a3f-4f0e-9c55-0b7f1d2e8a11</code></pre>
     "totalEndpoints": 36,
     "author": "Davi Ferreira",
     "github": "https://github.com/Dferreiraz/DinoAtlasAPI",
-    "lastUpdate": "2026-08-30"
+    "lastUpdate": "2026-12-25"
   }
 }</code></pre>
           </div>
@@ -729,7 +729,7 @@ console.log(corpo.data.totalDinosaurs);</code></pre>
               <thead><tr><th>Parâmetro</th><th>Tipo</th><th>Regra</th><th>Erro</th></tr></thead>
               <tbody>
                 <tr><td><code>:id</code></td><td>inteiro</td><td>Inteiro positivo. Zeros à esquerda são aceitos (<code>01</code> = <code>1</code>).</td><td><code>400</code> se inválido; <code>404</code> se não existir.</td></tr>
-                <tr><td><code>:name</code></td><td>texto</td><td>Trecho do nome, até 100 caracteres, comparado sem diferenciar maiúsculas.</td><td><code>400</code> se exceder 100 caracteres; <code>404</code> se não houver correspondência.</td></tr>
+                <tr><td><code>:name</code></td><td>texto</td><td>Trecho do nome, até 100 caracteres, comparado sem diferenciar maiúsculas. Espaços nas extremidades são removidos; vazio ou apenas espaços é inválido.</td><td><code>400</code> se for vazio, apenas espaços ou exceder 100 caracteres; <code>404</code> se não houver correspondência.</td></tr>
               </tbody>
             </table>
           </div>
@@ -746,6 +746,9 @@ console.log(corpo.data.totalDinosaurs);</code></pre>
                 <tr><td><code>order</code></td><td><code>asc</code> ou <code>desc</code></td><td><code>asc</code></td><td>Só tem efeito quando <code>sort</code> é informado.</td></tr>
                 <tr><td>Filtros relacionais</td><td>inteiro ≥ 1</td><td>—</td><td><code>periodId</code>, <code>epochId</code>, <code>dietId</code>, <code>continentId</code>, <code>countryId</code>, <code>formationId</code>, <code>familyId</code>, <code>cladeId</code>, <code>habitatId</code>, <code>classificationId</code>, <code>museumId</code>.</td></tr>
                 <tr><td>Filtros numéricos</td><td>número ≥ 0</td><td>—</td><td><code>lengthMin</code>, <code>lengthMax</code>, <code>weightMin</code>, <code>weightMax</code>, <code>heightMin</code>, <code>heightMax</code>, <code>estimatedSpeedMin</code>, <code>estimatedSpeedMax</code>.</td></tr>
+                <tr><td>Filtros exatos de ID</td><td>inteiro ≥ 1</td><td>—</td><td><code>id</code>, <code>discoveryId</code>, <code>imageId</code>.</td></tr>
+                <tr><td>Filtros exatos de medida</td><td>número ≥ 0</td><td>—</td><td><code>length</code>, <code>height</code>, <code>weight</code>, <code>estimatedSpeed</code> (igualdade exata).</td></tr>
+                <tr><td>Filtros exatos textuais</td><td>texto único</td><td>—</td><td><code>name</code>, <code>scientificName</code>, <code>meaning</code>, <code>species</code>, <code>genus</code>, <code>status</code>, <code>description</code> (igualdade exata, sensível a maiúsculas).</td></tr>
               </tbody>
             </table>
           </div>
@@ -2284,7 +2287,7 @@ console.log(corpo.meta.page, corpo.meta.totalPages);</code></pre>
       <section id="filtros" class="doc-secao">
         <span class="doc-secao__rotulo">10 · Recursos</span>
         <h2>Filtros</h2>
-        <p>A listagem de dinossauros aceita filtros relacionais e filtros numéricos de faixa. Todos podem ser combinados entre si e com <code>search</code>; a lógica é <strong>AND</strong> — o registro precisa satisfazer todos os critérios informados.</p>
+        <p>A listagem de dinossauros aceita filtros relacionais, filtros numéricos de faixa e filtros exatos de ID, medida e texto. Todos podem ser combinados entre si e com <code>search</code>; a lógica é <strong>AND</strong> — o registro precisa satisfazer todos os critérios informados.</p>
 
         <h3>Filtros relacionais</h3>
         <p>Cada filtro recebe o ID inteiro positivo de um registro relacionado.</p>
@@ -2324,6 +2327,14 @@ console.log(corpo.meta.page, corpo.meta.totalPages);</code></pre>
             </tbody>
           </table>
         </div>
+
+        <h3>Filtros exatos</h3>
+        <p>Também são aceitos filtros de igualdade exata para campos escalares do registro:</p>
+        <ul>
+          <li><strong>IDs:</strong> <code>id</code>, <code>discoveryId</code>, <code>imageId</code> — inteiro positivo; zeros à esquerda são aceitos.</li>
+          <li><strong>Medidas:</strong> <code>length</code>, <code>height</code>, <code>weight</code>, <code>estimatedSpeed</code> — número decimal não negativo, comparado por igualdade.</li>
+          <li><strong>Texto:</strong> <code>name</code>, <code>scientificName</code>, <code>meaning</code>, <code>species</code>, <code>genus</code>, <code>status</code>, <code>description</code> — texto único, comparação exata e sensível a maiúsculas.</li>
+        </ul>
 
         <h3>Campos que são arrays</h3>
         <p><code>countryId</code> e <code>formationId</code> são arrays no registro do dinossauro. O filtro correspondente encontra o registro quando o valor aparece em <strong>qualquer posição</strong> do array. Exemplo: um dinossauro com <code>"countryId": [16, 6]</code> corresponde tanto a <code>countryId=16</code> quanto a <code>countryId=6</code>.</p>
@@ -2387,7 +2398,7 @@ console.log(corpo.meta.total); // 8 dinossauros correspondem aos filtros</code><
         </div>
 
         <div class="doc-nota">
-          <strong>Parâmetros fora do contrato.</strong> Somente os filtros listados acima são validados e documentados. Parâmetros desconhecidos não fazem parte do contrato público e não devem ser usados em integrações.
+          <strong>Parâmetros fora do contrato.</strong> Somente os filtros listados acima são validados e documentados. Parâmetros desconhecidos — incluindo nomes arbitrários terminados em <code>Min</code>/<code>Max</code>, como <code>fooMin</code> e <code>fooMax</code> — são ignorados e não alteram o resultado. Eles não fazem parte do contrato público e não devem ser usados em integrações.
         </div>
       </section>
 
@@ -2662,6 +2673,8 @@ Content-Type: application/json; charset=utf-8
               <tr><td><code>RateLimit-*</code></td><td>Rotas sob <code>/api</code></td><td>Estado do limitador.</td></tr>
               <tr><td><code>Retry-After</code></td><td>Resposta 429</td><td>Segundos até nova tentativa.</td></tr>
               <tr><td><code>Access-Control-Allow-Origin</code></td><td>Respostas</td><td><code>*</code>, permitindo consumo no navegador.</td></tr>
+              <tr><td><code>Access-Control-Allow-Headers</code></td><td>Preflight OPTIONS</td><td>Inclui <code>Content-Type</code>, <code>Authorization</code> e <code>X-Request-Id</code>.</td></tr>
+              <tr><td><code>Access-Control-Expose-Headers</code></td><td>Respostas CORS</td><td>Expõe <code>X-Request-Id</code>, cabeçalhos <code>RateLimit-*</code> e <code>Retry-After</code> ao JavaScript do navegador.</td></tr>
             </tbody>
           </table>
         </div>
