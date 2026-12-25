@@ -1,19 +1,32 @@
 /**
  * filtering.js
- * Aplica filtros genéricos, sejam de correspondência exata ou de limites (min/max).
+ * Aplica filtros de correspondência exata e de limites (min/max).
  * A validação sintática dos parâmetros é feita pelo middleware antes daqui.
+ *
+ * Política de compatibilidade: apenas os filtros declarados nas allowlists de
+ * validation.js alteram o resultado. Qualquer parâmetro desconhecido é
+ * ignorado, inclusive nomes arbitrários terminados em Min/Max.
  */
 
+const {
+  EXACT_FILTERS,
+  NUMERIC_FILTERS
+} = require('./validation');
+
+const SUPPORTED_EXACT_FILTERS = new Set(EXACT_FILTERS);
+const SUPPORTED_NUMERIC_FILTERS = new Set(NUMERIC_FILTERS);
+const RESERVED_QUERY_PARAMS = new Set(['page', 'limit', 'sort', 'order', 'search']);
+
 /**
- * Filtra um array de objetos dinamicamente.
+ * Filtra um array de objetos usando apenas os filtros suportados.
  * @param {Array} data - Os dados originais.
  * @param {Object} queryParams - Os parâmetros de query (ex: req.query).
  * @returns {Array} O novo array filtrado.
  */
 /**
  * Compara um valor do registro com o valor recebido na query.
- * Campos numéricos aceitam representações com zeros à esquerda (ex: "01" = 1).
- * Campos textuais continuam usando comparação por string.
+ * Campos numéricos aceitam representações com zeros à esquerda e decimais
+ * (ex: "01" = 1 e "10.5" = 10.5). Campos textuais usam comparação por string.
  *
  * @param {*} itemValue - Valor armazenado no registro.
  * @param {*} queryValue - Valor validado recebido na query.
@@ -21,7 +34,7 @@
  */
 const valuesMatch = (itemValue, queryValue) => {
   if (typeof itemValue === 'number') {
-    if (typeof queryValue === 'string' && /^\d+$/.test(queryValue)) {
+    if (typeof queryValue === 'string' && /^\d+(\.\d+)?$/.test(queryValue)) {
       return Number(queryValue) === itemValue;
     }
     return itemValue === queryValue;
@@ -37,45 +50,39 @@ const filterData = (data, queryParams) => {
     let isValid = true;
 
     for (const [key, value] of Object.entries(queryParams)) {
-      // Ignora parâmetros que não são filtros (reservados para paginação/ordenação/busca)
-      if (['page', 'limit', 'sort', 'order', 'search'].includes(key)) continue;
+      if (RESERVED_QUERY_PARAMS.has(key)) continue;
 
-      // Filtros de Mínimo (ex: lengthMin, weightMin)
-      if (key.endsWith('Min')) {
+      // Filtros de faixa: somente as chaves declaradas em NUMERIC_FILTERS.
+      if (SUPPORTED_NUMERIC_FILTERS.has(key)) {
         const prop = key.slice(0, -3);
         const boundary = Number(value);
-        if (!Number.isFinite(boundary) || typeof item[prop] !== 'number' || item[prop] < boundary) {
+        const isMin = key.endsWith('Min');
+        const validBoundary = Number.isFinite(boundary)
+          && typeof item[prop] === 'number'
+          && (isMin ? item[prop] >= boundary : item[prop] <= boundary);
+
+        if (!validBoundary) {
           isValid = false;
         }
         continue;
       }
 
-      // Filtros de Máximo (ex: lengthMax, weightMax)
-      if (key.endsWith('Max')) {
-        const prop = key.slice(0, -3);
-        const boundary = Number(value);
-        if (!Number.isFinite(boundary) || typeof item[prop] !== 'number' || item[prop] > boundary) {
-          isValid = false;
-        }
+      // Qualquer outro parâmetro fora da allowlist é ignorado.
+      if (!SUPPORTED_EXACT_FILTERS.has(key)) continue;
+
+      const itemValue = item[key];
+      if (itemValue === undefined) {
+        isValid = false;
         continue;
       }
 
-      // Filtro Exato
-      if (item[key] !== undefined) {
-        const itemValue = item[key];
-
-        // Trata quando o item do banco é um array (ex: countryId: [1, 5])
-        if (Array.isArray(itemValue)) {
-          // Verifica se o array contém o valor (aceitando zeros à esquerda)
-          if (!itemValue.some(v => valuesMatch(v, value))) {
-            isValid = false;
-          }
-        } else {
-          // Correspondência exata (numérica ou textual conforme o tipo do campo)
-          if (!valuesMatch(itemValue, value)) {
-            isValid = false;
-          }
+      // Campos array (ex: countryId: [1, 5]) usam correspondência por inclusão.
+      if (Array.isArray(itemValue)) {
+        if (!itemValue.some((entry) => valuesMatch(entry, value))) {
+          isValid = false;
         }
+      } else if (!valuesMatch(itemValue, value)) {
+        isValid = false;
       }
     }
 

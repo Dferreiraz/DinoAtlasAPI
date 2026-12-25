@@ -75,6 +75,38 @@ describe('Arquivos estáticos e cabeçalhos de segurança', () => {
       expect(res.headers['access-control-allow-origin']).toBe('*');
     });
 
+    it('permite X-Request-Id no preflight e o expõe para o navegador', async () => {
+      const res = await request(app)
+        .options('/api/dinosaurs')
+        .set('Origin', 'https://example.com')
+        .set('Access-Control-Request-Method', 'GET')
+        .set('Access-Control-Request-Headers', 'x-request-id, content-type');
+
+      expect([200, 204]).toContain(res.statusCode);
+      expect(res.headers['access-control-allow-origin']).toBe('*');
+      expect(res.headers['access-control-allow-headers']).toContain('X-Request-Id');
+      expect(res.headers['access-control-allow-headers']).toContain('Content-Type');
+      expect(res.headers['access-control-expose-headers']).toContain('X-Request-Id');
+    });
+
+    it('expõe X-Request-Id e cabeçalhos de rate limit em respostas CORS', async () => {
+      const res = await request(app)
+        .get('/api/status')
+        .set('Origin', 'https://example.com');
+
+      const exposed = res.headers['access-control-expose-headers'];
+      expect(exposed).toContain('X-Request-Id');
+      for (const header of [
+        'RateLimit-Policy',
+        'RateLimit-Limit',
+        'RateLimit-Remaining',
+        'RateLimit-Reset',
+        'Retry-After'
+      ]) {
+        expect(exposed).toContain(header);
+      }
+    });
+
     it('respeita a ordem do express.static antes da rota raiz', async () => {
       const res = await request(app).get('/');
       expect(res.headers['content-type']).toMatch(/text\/html/);

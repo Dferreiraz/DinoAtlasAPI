@@ -123,7 +123,7 @@ describe('middleware/errorHandler', () => {
     expect(res.statusCode).toBe(429);
   });
 
-  it('registra o erro com stack e contexto da requisição', () => {
+  it('registra o erro 500 com stack e contexto da requisição', () => {
     const res = createRes();
     const error = new Error('detalhe interno');
     errorHandler(error, createReq({ id: 'req-abc' }), res, jest.fn());
@@ -134,7 +134,35 @@ describe('middleware/errorHandler', () => {
     expect(header).toContain('/api/teste');
     expect(header).toContain('requestId=req-abc');
     expect(stack).toContain('detalhe interno');
+    expect(stack).toContain(' at ');
   });
+
+  it.each([400, 404, 413, 429])(
+    'registra o erro operacional %i sem stack trace e com URL sanitizada',
+    (status) => {
+      const res = createRes();
+      const error = Object.assign(new Error('detalhe operacional'), { status });
+      const req = createReq({
+        method: 'POST',
+        originalUrl: '/api/dinosaurs?token=segredo',
+        url: '/api/dinosaurs?token=segredo',
+        id: `req-${status}`
+      });
+
+      errorHandler(error, req, res, jest.fn());
+
+      expect(res.statusCode).toBe(status);
+      expect(spy).toHaveBeenCalledTimes(1);
+      const [header, detail] = spy.mock.calls[0];
+      expect(header).toContain('POST /api/dinosaurs');
+      expect(header).not.toContain('?');
+      expect(header).not.toContain('token=segredo');
+      expect(header).toContain(`requestId=req-${status}`);
+      expect(detail).toBe('detalhe operacional');
+      expect(detail).not.toBe(error.stack);
+      expect(detail).not.toContain('\n    at ');
+    }
+  );
 
   it('delega ao próximo middleware quando os headers já foram enviados', () => {
     const res = createRes();

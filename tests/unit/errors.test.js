@@ -39,11 +39,11 @@ describe('utils/errors', () => {
       spy.mockRestore();
     });
 
-    it('registra contexto, método, URL, requestId e stack', () => {
+    it('registra contexto, método, URL sanitizada, requestId e stack', () => {
       const error = new Error('falha técnica secreta');
       const req = {
         method: 'GET',
-        originalUrl: '/api/dinosaurs?x=1',
+        originalUrl: '/api/dinosaurs?token=segredo&x=1',
         id: 'req-123'
       };
 
@@ -53,9 +53,32 @@ describe('utils/errors', () => {
       const [header, stack] = spy.mock.calls[0];
       expect(header).toContain('[dinosaurs:list]');
       expect(header).toContain('GET');
-      expect(header).toContain('/api/dinosaurs?x=1');
+      expect(header).toContain('/api/dinosaurs');
+      expect(header).not.toContain('?');
+      expect(header).not.toContain('token=segredo');
+      expect(header).not.toContain('x=1');
       expect(header).toContain('requestId=req-123');
       expect(stack).toContain('falha técnica secreta');
+    });
+
+    it('omite stack trace e sanitiza a URL quando includeStack é false', () => {
+      const error = new Error('detalhe operacional');
+      const req = {
+        method: 'POST',
+        originalUrl: '/api/dinosaurs?token=segredo',
+        id: 'req-4xx'
+      };
+
+      logError('error-handler', error, req, { includeStack: false });
+
+      expect(spy).toHaveBeenCalledTimes(1);
+      const [header, detail] = spy.mock.calls[0];
+      expect(header).toContain('POST /api/dinosaurs');
+      expect(header).not.toContain('?');
+      expect(header).not.toContain('token=segredo');
+      expect(detail).toBe('detalhe operacional');
+      expect(detail).not.toBe(error.stack);
+      expect(detail).not.toContain('\n    at ');
     });
 
     it('inclui o código interno quando disponível', () => {

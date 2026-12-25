@@ -58,7 +58,9 @@ const errorHandler = (err, req, res, next) => {
   const statusCode = resolveStatus(err);
   const message = resolvePublicMessage(statusCode);
 
-  logError('error-handler', err, req);
+  // Erros operacionais 4xx são registrados sem stack trace; apenas falhas 5xx
+  // inesperadas preservam a stack para diagnóstico interno.
+  logError('error-handler', err, req, { includeStack: statusCode >= 500 });
 
   return res.status(statusCode).json(errorResponse(message));
 };

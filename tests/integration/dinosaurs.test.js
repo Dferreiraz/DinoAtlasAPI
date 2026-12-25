@@ -184,9 +184,54 @@ describe('GET /api/dinosaurs', () => {
     });
 
     it('ignora parâmetros desconhecidos', async () => {
-      const res = await request(app).get('/api/dinosaurs?parametroInexistente=abc&limit=5');
+      const res = await request(app).get(
+        '/api/dinosaurs?parametroInexistente=abc&foo=bar&fooMin=5&fooMax=50&limit=5'
+      );
       expect(res.statusCode).toBe(200);
       expect(res.body.data).toHaveLength(5);
+      expect(res.body.meta.total).toBe(data.dinosaurs.length);
+    });
+
+    it('ignora *Min/*Max desconhecidos mesmo com valores não numéricos', async () => {
+      const res = await request(app).get(
+        '/api/dinosaurs?parametroMin=abc&parametroMax=1,5&limit=5'
+      );
+      expect(res.statusCode).toBe(200);
+      expect(res.body.data).toHaveLength(5);
+      expect(res.body.meta.total).toBe(data.dinosaurs.length);
+    });
+
+    it('aplica filtros exatos da allowlist (ID, texto e medida)', async () => {
+      const byId = await request(app).get('/api/dinosaurs?id=01&limit=100');
+      expect(byId.statusCode).toBe(200);
+      expect(byId.body.meta.total).toBe(1);
+      expect(byId.body.data[0].id).toBe(1);
+
+      const valid = await request(app).get('/api/dinosaurs?status=V%C3%A1lido&limit=100');
+      const expectedValid = data.dinosaurs.filter((dinosaur) => dinosaur.status === 'Válido');
+      expect(valid.statusCode).toBe(200);
+      expect(valid.body.meta.total).toBe(expectedValid.length);
+
+      const exactName = await request(app).get(
+        '/api/dinosaurs?name=Tyrannosaurus%20Rex&limit=100'
+      );
+      expect(exactName.body.data.map((dinosaur) => dinosaur.id)).toContain(1);
+
+      const lowerName = await request(app).get(
+        '/api/dinosaurs?name=tyrannosaurus%20rex&limit=100'
+      );
+      expect(lowerName.statusCode).toBe(200);
+      expect(lowerName.body.meta.total).toBe(0);
+
+      const speed = data.dinosaurs[0].estimatedSpeed;
+      const bySpeed = await request(app).get(
+        `/api/dinosaurs?estimatedSpeed=${speed}&limit=100`
+      );
+      const expectedSpeed = data.dinosaurs.filter(
+        (dinosaur) => dinosaur.estimatedSpeed === speed
+      );
+      expect(bySpeed.statusCode).toBe(200);
+      expect(bySpeed.body.meta.total).toBe(expectedSpeed.length);
     });
 
     it('filtro sem correspondência retorna lista vazia e meta coerente', async () => {
@@ -312,6 +357,26 @@ describe('GET /api/dinosaurs', () => {
     it('rejeita nome acima de 100 caracteres', async () => {
       const res = await request(app).get(`/api/dinosaurs/name/${'a'.repeat(101)}`);
       expect(res.statusCode).toBe(400);
+    });
+
+    it.each(['%20', '%20%20', '%20%20%20'])(
+      'rejeita nome vazio ou somente com espaços (%s) com 400',
+      async (encodedName) => {
+        const res = await request(app).get(`/api/dinosaurs/name/${encodedName}`);
+
+        expect(res.statusCode).toBe(400);
+        expect(res.body).toEqual({
+          success: false,
+          message: "O parâmetro 'name' não pode ser vazio ou conter apenas espaços."
+        });
+      }
+    );
+
+    it('não devolve a base inteira para nome vazio ou só espaços', async () => {
+      const res = await request(app).get('/api/dinosaurs/name/%20');
+
+      expect(res.statusCode).not.toBe(200);
+      expect(res.body).not.toHaveProperty('data');
     });
 
     it('não é confundido com a rota de ID', async () => {

@@ -72,7 +72,15 @@ const createApp = (options = {}) => {
   app.use(cors({
     origin: '*',
     methods: ['GET', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization']
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id'],
+    exposedHeaders: [
+      'X-Request-Id',
+      'RateLimit-Policy',
+      'RateLimit-Limit',
+      'RateLimit-Remaining',
+      'RateLimit-Reset',
+      'Retry-After'
+    ]
   }));
 
   // 3. Identificação da requisição (antes do limiter para que respostas 429
@@ -93,8 +101,9 @@ const createApp = (options = {}) => {
   }
 
   // 5. Middlewares de Parse e Arquivos Estáticos
-  app.use(express.json());
-  app.use(express.urlencoded({ extended: true }));
+  // O limite de 100 KB faz parte do contrato documentado em docs/responses.md.
+  app.use(express.json({ limit: '100kb' }));
+  app.use(express.urlencoded({ extended: true, limit: '100kb' }));
   app.use(express.static(PUBLIC_DIR));
 
   // A página de documentação vive em public/src/page/documentacao.html e usa

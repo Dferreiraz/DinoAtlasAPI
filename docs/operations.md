@@ -59,7 +59,8 @@ segue o rate limit de `/api`.
 - Janela: 15 minutos.
 - Limite de produção: 100 requisições por IP por janela.
 - Resposta ao exceder: `429` com a mensagem pública padrão e cabeçalhos
-  `RateLimit-Limit`, `RateLimit-Remaining` e `Retry-After`.
+  `RateLimit-Policy`, `RateLimit-Limit`, `RateLimit-Remaining`,
+  `RateLimit-Reset` e `Retry-After`.
 - Os cabeçalhos legados `X-RateLimit-Limit`, `X-RateLimit-Remaining` e
   `X-RateLimit-Reset` estão desabilitados (`legacyHeaders: false`).
 - Consumidores públicos não precisam de API Key, cadastro ou autenticação.
@@ -186,11 +187,16 @@ npm audit --omit=dev   # vulnerabilidades de produção
 git diff --check       # espaços em branco e conflitos
 ```
 
-## Deploy
+## CI e Deploy
 
-O repositório não inclui `render.yaml`, `Dockerfile` nem workflow de CI. A URL
-pública citada no README é apenas informativa. Qualquer automação de deploy
-deve ser definida junto com a decisão de infraestrutura, observando:
+O repositório inclui o workflow `.github/workflows/ci.yml`, executado em `push`
+para `main` e em `pull_request`. Ele verifica a sintaxe dos arquivos JavaScript,
+executa a suíte completa em Node `20.x` e `22.x`, roda `npm audit --omit=dev`,
+aplica os thresholds de cobertura e publica o artefato `coverage/`.
+
+O repositório ainda não inclui `render.yaml` nem `Dockerfile`. A URL pública
+citada no README é apenas informativa. Qualquer automação de deploy deve ser
+definida junto com a decisão de infraestrutura, observando:
 
 - `npm ci` seguido de `npm test` antes de publicar;
 - `PORT` fornecido pelo provedor;
@@ -198,6 +204,6 @@ deve ser definida junto com a decisão de infraestrutura, observando:
 - envio de `SIGTERM` no encerramento da instância;
 - limite de requisições por instância (ver pendência acima).
 
-**Pendência (AUDIT-016):** configuração de deploy, CI e empacotamento em
-container permanecem sob decisão de infraestrutura e não foram inventados neste
+**Pendência (AUDIT-016):** configuração de deploy e empacotamento em container
+permanecem sob decisão de infraestrutura e não foram inventados neste
 repositório.

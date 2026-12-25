@@ -62,9 +62,56 @@ describe('Integridade dos dados JSON', () => {
       expect(tables.countries).toHaveLength(17);
       expect(tables.continents).toHaveLength(7);
     });
+
+    it('mantém exatamente 50 imagens modificadas e 50 não modificadas', () => {
+      const modified = tables.images.filter((image) => image.modified === true);
+      const unchanged = tables.images.filter((image) => image.modified === false);
+
+      expect(modified).toHaveLength(50);
+      expect(unchanged).toHaveLength(50);
+      expect(modified.length + unchanged.length).toBe(tables.images.length);
+
+      for (const image of modified) {
+        expect(typeof image.modification).toBe('string');
+        expect(image.modification.trim().length).toBeGreaterThan(0);
+      }
+      for (const image of unchanged) {
+        expect(image.modification).toBe('');
+      }
+    });
   });
 
   describe('Tipos e campos obrigatórios de dinossauros', () => {
+    const expectedDinosaurFields = [
+      'id',
+      'name',
+      'scientificName',
+      'meaning',
+      'classificationId',
+      'cladeId',
+      'familyId',
+      'periodId',
+      'epochId',
+      'dietId',
+      'habitatId',
+      'formationId',
+      'continentId',
+      'countryId',
+      'discoveryId',
+      'museumId',
+      'imageId',
+      'length',
+      'height',
+      'weight',
+      'estimatedSpeed',
+      'species',
+      'genus',
+      'status',
+      'description',
+      'characteristics',
+      'curiosities',
+      'sources'
+    ];
     const stringFields = [
       'name',
       'scientificName',
@@ -89,6 +136,23 @@ describe('Integridade dos dados JSON', () => {
       'imageId'
     ];
     const stringArrayFields = ['characteristics', 'curiosities', 'sources'];
+
+    it('todos os dinossauros têm exatamente os 28 campos do modelo, sem environmentId', () => {
+      expect(expectedDinosaurFields).toHaveLength(28);
+
+      const mismatches = tables.dinosaurs
+        .map((dinosaur) => {
+          const keys = Object.keys(dinosaur);
+          return {
+            id: dinosaur.id,
+            extra: keys.filter((key) => !expectedDinosaurFields.includes(key)),
+            missing: expectedDinosaurFields.filter((key) => !keys.includes(key))
+          };
+        })
+        .filter(({ extra, missing }) => extra.length > 0 || missing.length > 0);
+
+      expect(mismatches).toEqual([]);
+    });
 
     it.each(tables.dinosaurs.map((dinosaur) => [dinosaur.id, dinosaur]))(
       'dinossauro #%i tem os campos obrigatórios com os tipos corretos',

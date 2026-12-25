@@ -164,6 +164,81 @@ describe('Validação de parâmetros via HTTP', () => {
       expect(res.statusCode).toBe(200);
     });
 
+    it.each([
+      ['id', '0'],
+      ['discoveryId', 'abc'],
+      ['imageId', '1.5'],
+      ['id', '']
+    ])('rejeita %s=%p na allowlist exata de IDs com 400', async (filter, value) => {
+      const res = await request(app).get(
+        `/api/dinosaurs?${filter}=${encodeURIComponent(value)}`
+      );
+      expectBadRequest(
+        res,
+        `O parâmetro '${filter}' deve ser um número inteiro positivo.`
+      );
+    });
+
+    it.each([
+      ['length', 'abc'],
+      ['height', '-1'],
+      ['weight', '1e3'],
+      ['estimatedSpeed', '1,5']
+    ])('rejeita %s=%p na allowlist exata de medidas com 400', async (filter, value) => {
+      const res = await request(app).get(
+        `/api/dinosaurs?${filter}=${encodeURIComponent(value)}`
+      );
+      expectBadRequest(
+        res,
+        `O parâmetro '${filter}' deve ser um número maior ou igual a zero.`
+      );
+    });
+
+    it.each(['name', 'scientificName', 'status', 'description'])(
+      'rejeita %s repetido ou em formato de objeto com 400',
+      async (filter) => {
+        const repeated = await request(app).get(
+          `/api/dinosaurs?${filter}=Alpha&${filter}=Beta`
+        );
+        expectBadRequest(
+          repeated,
+          `O parâmetro '${filter}' deve ser um texto único.`
+        );
+
+        const object = await request(app).get(`/api/dinosaurs?${filter}[foo]=bar`);
+        expectBadRequest(
+          object,
+          `O parâmetro '${filter}' deve ser um texto único.`
+        );
+      }
+    );
+
+    it.each([
+      ['id', '01'],
+      ['discoveryId', '1'],
+      ['imageId', '1'],
+      ['length', '12.3'],
+      ['height', '4'],
+      ['weight', '8400'],
+      ['estimatedSpeed', '27'],
+      ['name', 'Tyrannosaurus Rex'],
+      ['status', 'Válido']
+    ])('aceita filtro exato %s=%p', async (filter, value) => {
+      const res = await request(app).get(
+        `/api/dinosaurs?${filter}=${encodeURIComponent(value)}&limit=1`
+      );
+      expect(res.statusCode).toBe(200);
+    });
+
+    it('ignora parâmetros desconhecidos, inclusive sufixos Min e Max', async () => {
+      const res = await request(app).get(
+        '/api/dinosaurs?foo=bar&fooMin=5&fooMax=50&barMin=abc&limit=5'
+      );
+      expect(res.statusCode).toBe(200);
+      expect(res.body.data).toHaveLength(5);
+      expect(res.body.meta.total).toBe(100);
+    });
+
     it('rejeita filtro repetido', async () => {
       const res = await request(app).get('/api/dinosaurs?periodId=1&periodId=2');
       expect(res.statusCode).toBe(400);
