@@ -2,6 +2,44 @@
 
 Todas as mudanças relevantes deste projeto são registradas neste arquivo.
 
+## [Não publicada] — Pós-2.5.0
+
+Mudanças incorporadas após a publicação da release `2.5.0`, sem nova versão ou tag. O campo `version` em `package.json` permanece `2.5.0` e o contrato HTTP da API não foi alterado.
+
+### PR #20 — `fix/audit-hardening-and-ci` (merge `fe3f5ed`, commit `7105b4b`)
+
+#### Correções e endurecimento
+
+- Validação estrita de entrada centralizada em `server/utils/validation.js`, com allowlists explícitas para filtros relacionais, filtros numéricos de faixa, igualdade exata de IDs, medidas e textos, e campos de ordenação realmente existentes em `dinosaurs.json`.
+- Parâmetros sintaticamente inválidos, repetidos ou enviados como array/objeto retornam `400`; parâmetros desconhecidos continuam ignorados por compatibilidade, inclusive nomes arbitrários terminados em `Min`/`Max`.
+- Comparação numérica de filtros passa a aceitar zeros à esquerda e decimais, sem coerção silenciosa de valores parcialmente numéricos.
+- Limite explícito de payload de `100kb` nos parsers JSON e URL-encoded.
+- CORS passa a permitir `X-Request-Id` no preflight e a expor `X-Request-Id`, `RateLimit-Policy`, `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` e `Retry-After`.
+- Logging de erros sanitiza a URL (sem query string) e evita stack trace em erros operacionais `4xx`; apenas falhas `5xx` preservam a stack nos logs internos.
+- Adicionado workflow de CI em `.github/workflows/ci.yml`: verificação de sintaxe, testes em Node.js `20.x` e `22.x`, `npm audit --omit=dev`, cobertura e publicação do artefato `coverage/`.
+- Configuração do Jest passa a coletar cobertura também de `app.js` e `createApp.js`, com thresholds globais de 95% para statements, 85% para branches e 95% para functions e lines.
+- Documentação (`endpoints`, `filters`, `operations`, `responses`, `database` e página `/docs`) e testes unitários/de integração atualizados para o novo contrato de validação.
+
+### PR #21 — `fix/paleontological-data-integrity` (merge `8bd0165`, commit `3ad259e`)
+
+#### Integridade dos dados paleontológicos
+
+- Adicionados os clados reais `Tetanurae` (ID 6), `Ceratosauria` (ID 7) e `Diplodocoidea` (ID 8), totalizando 8 clados, e corrigidos 73 `cladeId` e 11 `classificationId` em `dinosaurs.json`.
+- Todas as 25 famílias de `families.json` passaram a ter `cladeId` explícito e coerente; os IDs legados `2` a `10` foram preservados por compatibilidade, mantendo as 9 duplicidades de nomes documentadas na allowlist.
+- Resolvidas as 42 exceções de formação (29 referências órfãs, 9 divergências de período e 4 de país) com 30 novas formações reais; `formations.json` passou de 16 para 46 registros (IDs 1–46).
+- Ajustados 7 `countryId` de dinossauros e o `epochId` de Scelidosaurus, além de corrigidos os vínculos de época compatíveis com o período.
+- Listas de pendências de formação na allowlist esvaziadas; permanecem apenas os 9 nomes duplicados de famílias legadas, documentados em `docs/data-integrity.md` e `tests/data/integrity-allowlist.js`.
+- Documentação (`docs/data-integrity.md`, `docs/database.md` e `public/src/page/documentacao.html`) atualizada com as contagens de 46 formações, 8 clados e 25 famílias, e testes de integridade ampliados (38 suítes, 979 testes).
+
+### PR atual — `docs/readme-screenshots-and-openapi`
+
+#### Documentação e contrato OpenAPI
+
+- Adicionadas três capturas reais em `docs/screenshots/`: `docs-overview.png` (`/docs`), `docs-endpoints.png` (seção de recursos e endpoints) e `api-response.png` (`GET /api/dinosaurs/1`).
+- README atualizado com badges de CI, versão `2.5.0`, Node.js `>=18.18.0`, testes e cobertura; contagens pós-PR #21 (46 formações, 8 clados, 979 testes, 38 suítes e 36 endpoints `GET`), seção de screenshots, seção de OpenAPI, instruções de testes/CI e links para a documentação complementar.
+- Criado `docs/openapi.yaml` em OpenAPI `3.0.3` cobrindo os 36 endpoints `GET` sob `/api` e `GET /health`, com parâmetros, allowlist de filtros, paginação, ordenação, schemas das entidades e dos 28 campos persistidos de dinossauros, envelopes de resposta, erros `400`/`404`/`429`/`500` e cabeçalhos `X-Request-Id`, `RateLimit-*` e `Retry-After`.
+- Nenhuma alteração de lógica de negócio, rotas existentes, middlewares ou arquivos de `server/database/`; `/api/docs` permanece deliberadamente inexistente (`404`).
+
 ## [2.5.0] — Publicada
 
 > **Release:** `2.5.0`  

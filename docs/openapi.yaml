@@ -1,0 +1,2556 @@
+openapi: 3.0.3
+info:
+  title: DinoAtlas API
+  version: 2.5.0
+  description: |
+    API REST pública e somente leitura para dados paleontológicos da DinoAtlas.
+
+    Contrato documentado: **36 endpoints `GET` sob `/api`** e o endpoint
+    operacional `GET /health`. A rota `/api/docs` não existe e responde `404`
+    deliberadamente; a documentação HTML é servida em `/docs`.
+
+    Regras gerais:
+
+    - Respostas de sucesso seguem `{ "success": true, "data": ... }`, com
+      `meta` quando aplicável.
+    - Respostas de erro seguem `{ "success": false, "message": "..." }`, sem
+      detalhes técnicos.
+    - Parâmetros de caminho `id` devem ser inteiros positivos seguros. Zeros à
+      esquerda são aceitos (`01` equivale a `1`). ID sintaticamente inválido
+      retorna `400`; ID válido e inexistente retorna `404`.
+    - Parâmetros de query são validados estritamente contra allowlists.
+      Parâmetros inválidos, repetidos ou enviados como array/objeto retornam
+      `400`; parâmetros desconhecidos são ignorados por compatibilidade,
+      inclusive nomes arbitrários terminados em `Min`/`Max`.
+    - Todas as rotas sob `/api` estão sujeitas a rate limiting de 100
+      requisições por 15 minutos por cliente identificado. Ao exceder, a API
+      retorna `429`.
+    - Cabeçalhos de resposta relevantes: `X-Request-Id`, `RateLimit-Policy`,
+      `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` e, em `429`,
+      `Retry-After`.
+    - Não há autenticação, API Key ou cadastro para consumo público.
+  contact:
+    name: Davi Ferreira
+    url: https://github.com/Dferreiraz/DinoAtlasAPI
+  license:
+    name: PolyForm Noncommercial 1.0.0
+    url: https://github.com/Dferreiraz/DinoAtlasAPI/blob/main/LICENSE
+externalDocs:
+  description: Documentação pública da API em /docs
+  url: https://dinoapi-swg8.onrender.com/docs
+servers:
+  - url: https://dinoapi-swg8.onrender.com
+    description: Instância pública informativa (a URL não garante a versão implantada)
+  - url: http://localhost:3000
+    description: Instância local (npm start)
+security: []
+tags:
+  - name: Metadados
+    description: Identificação, status e estatísticas da API.
+  - name: Dinossauros
+    description: Consulta, busca, filtros, paginação, ordenação e seleção aleatória de dinossauros.
+  - name: Imagens
+    description: Registros de mídia, créditos e licenças.
+  - name: Períodos
+    description: Períodos geológicos.
+  - name: Épocas
+    description: Épocas geológicas associadas aos períodos.
+  - name: Formações
+    description: Formações geológicas e dinossauros associados.
+  - name: Continentes
+    description: Continentes e dinossauros associados.
+  - name: Países
+    description: Países e dinossauros associados.
+  - name: Habitats
+    description: Tipos de habitat.
+  - name: Dietas
+    description: Tipos de alimentação.
+  - name: Famílias
+    description: Famílias taxonômicas (inclui IDs legados 2 a 10 mantidos por compatibilidade).
+  - name: Clados
+    description: Clados evolutivos.
+  - name: Classificações
+    description: Classificações gerais.
+  - name: Descobertas
+    description: Registros históricos de descoberta.
+  - name: Museus
+    description: Museus e instituições parceiras.
+  - name: Operacional
+    description: Health check fora do escopo de dados e do rate limiter de /api.
+
+paths:
+  /health:
+    get:
+      tags: [Operacional]
+      summary: Health check operacional
+      description: |
+        Verificação leve de disponibilidade, fora de `/api` e não afetada pelo
+        rate limiter das rotas de dados.
+      operationId: getHealth
+      responses:
+        '200':
+          $ref: '#/components/responses/HealthOk'
+
+  /api:
+    get:
+      tags: [Metadados]
+      summary: Informações e metadados da API
+      description: Retorna metadados públicos, a versão em execução e os totais calculados.
+      operationId: getApiInfo
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiInfoOk'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/status:
+    get:
+      tags: [Metadados]
+      summary: Status operacional da API
+      description: Retorna status, versão, timestamp e uptime em segundos.
+      operationId: getApiStatus
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiStatusOk'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/statistics:
+    get:
+      tags: [Metadados]
+      summary: Estatísticas globais da base
+      description: |
+        Retorna os totais de registros existentes nas tabelas de referência e o
+        bloco `usage` com a quantidade de valores distintos efetivamente
+        referenciados pelos dinossauros. Os totais de tabela incluem registros
+        legados que podem não estar em uso.
+      operationId: getApiStatistics
+      responses:
+        '200':
+          $ref: '#/components/responses/StatisticsOk'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/dinosaurs:
+    get:
+      tags: [Dinossauros]
+      summary: Listar dinossauros
+      description: |
+        Lista paginada de dinossauros com dados de imagem injetados
+        (`imagem`, `thumbnail`, `imageAuthor` e `imageLicense`).
+
+        Todos os filtros informados são combinados com AND. `countryId` e
+        `formationId` comparam com arrays do registro (correspondência por
+        inclusão). Filtros textuais exatos são sensíveis a maiúsculas e
+        minúsculas. A busca `search` é parcial e insensível a maiúsculas nos
+        campos `name`, `scientificName` e `description`.
+
+        Padrões: `page=1`, `limit=10`. Sem `sort`, a ordem original da base é
+        mantida. `order` só altera o resultado quando `sort` é informado.
+      operationId: listDinosaurs
+      parameters:
+        - $ref: '#/components/parameters/PageQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/SortQuery'
+        - $ref: '#/components/parameters/OrderQuery'
+        - $ref: '#/components/parameters/SearchQuery'
+        - $ref: '#/components/parameters/PeriodIdFilter'
+        - $ref: '#/components/parameters/EpochIdFilter'
+        - $ref: '#/components/parameters/DietIdFilter'
+        - $ref: '#/components/parameters/ContinentIdFilter'
+        - $ref: '#/components/parameters/CountryIdFilter'
+        - $ref: '#/components/parameters/FormationIdFilter'
+        - $ref: '#/components/parameters/FamilyIdFilter'
+        - $ref: '#/components/parameters/CladeIdFilter'
+        - $ref: '#/components/parameters/HabitatIdFilter'
+        - $ref: '#/components/parameters/ClassificationIdFilter'
+        - $ref: '#/components/parameters/MuseumIdFilter'
+        - $ref: '#/components/parameters/IdFilter'
+        - $ref: '#/components/parameters/DiscoveryIdFilter'
+        - $ref: '#/components/parameters/ImageIdFilter'
+        - $ref: '#/components/parameters/LengthFilter'
+        - $ref: '#/components/parameters/HeightFilter'
+        - $ref: '#/components/parameters/WeightFilter'
+        - $ref: '#/components/parameters/EstimatedSpeedFilter'
+        - $ref: '#/components/parameters/LengthMinFilter'
+        - $ref: '#/components/parameters/LengthMaxFilter'
+        - $ref: '#/components/parameters/HeightMinFilter'
+        - $ref: '#/components/parameters/HeightMaxFilter'
+        - $ref: '#/components/parameters/WeightMinFilter'
+        - $ref: '#/components/parameters/WeightMaxFilter'
+        - $ref: '#/components/parameters/EstimatedSpeedMinFilter'
+        - $ref: '#/components/parameters/EstimatedSpeedMaxFilter'
+        - $ref: '#/components/parameters/NameFilter'
+        - $ref: '#/components/parameters/ScientificNameFilter'
+        - $ref: '#/components/parameters/MeaningFilter'
+        - $ref: '#/components/parameters/SpeciesFilter'
+        - $ref: '#/components/parameters/GenusFilter'
+        - $ref: '#/components/parameters/StatusFilter'
+        - $ref: '#/components/parameters/DescriptionFilter'
+      responses:
+        '200':
+          $ref: '#/components/responses/DinosaurListOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/dinosaurs/random:
+    get:
+      tags: [Dinossauros]
+      summary: Buscar dinossauros aleatórios
+      description: |
+        Seleciona itens de forma uniforme e sem reposição. Com `limit=1`
+        (padrão), `data` é um objeto único; com `limit>1`, `data` é um array.
+        Em ambos os casos a resposta inclui `meta.count`.
+      operationId: getRandomDinosaurs
+      parameters:
+        - $ref: '#/components/parameters/RandomLimitQuery'
+      responses:
+        '200':
+          $ref: '#/components/responses/DinosaurRandomOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/dinosaurs/name/{name}:
+    get:
+      tags: [Dinossauros]
+      summary: Buscar dinossauros por nome
+      description: |
+        Busca parcial e insensível a maiúsculas no campo `name`. Espaços nas
+        extremidades são removidos. Retorna `404` quando nenhum dinossauro
+        corresponde ao termo.
+      operationId: getDinosaurByName
+      parameters:
+        - $ref: '#/components/parameters/NamePath'
+      responses:
+        '200':
+          $ref: '#/components/responses/DinosaurNameSearchOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/dinosaurs/{id}/images:
+    get:
+      tags: [Dinossauros]
+      summary: Buscar imagens de um dinossauro
+      description: Retorna os registros de mídia vinculados ao dinossauro, com metadados do vínculo.
+      operationId: getDinosaurImages
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          $ref: '#/components/responses/DinosaurImagesOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/dinosaurs/{id}:
+    get:
+      tags: [Dinossauros]
+      summary: Buscar dinossauro por ID
+      description: Retorna um dinossauro específico com os dados de imagem injetados.
+      operationId: getDinosaurById
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          $ref: '#/components/responses/DinosaurOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/images:
+    get:
+      tags: [Imagens]
+      summary: Listar todas as imagens
+      description: Retorna todos os registros de mídia da base, com `meta.total`. Não existe rota `/api/images/{id}`.
+      operationId: listImages
+      responses:
+        '200':
+          $ref: '#/components/responses/ImageListOk'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/periods:
+    get:
+      tags: [Períodos]
+      summary: Listar períodos geológicos
+      description: Retorna a coleção completa de períodos, sem paginação.
+      operationId: listPeriods
+      responses:
+        '200':
+          $ref: '#/components/responses/PeriodListOk'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/periods/{id}:
+    get:
+      tags: [Períodos]
+      summary: Buscar período por ID
+      operationId: getPeriodById
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          $ref: '#/components/responses/PeriodOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/epochs:
+    get:
+      tags: [Épocas]
+      summary: Listar épocas geológicas
+      description: Retorna a coleção completa de épocas, sem paginação.
+      operationId: listEpochs
+      responses:
+        '200':
+          $ref: '#/components/responses/EpochListOk'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/epochs/{id}:
+    get:
+      tags: [Épocas]
+      summary: Buscar época por ID
+      operationId: getEpochById
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          $ref: '#/components/responses/EpochOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/formations:
+    get:
+      tags: [Formações]
+      summary: Listar formações geológicas
+      description: Retorna a coleção completa de formações, sem paginação.
+      operationId: listFormations
+      responses:
+        '200':
+          $ref: '#/components/responses/FormationListOk'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/formations/{id}/dinosaurs:
+    get:
+      tags: [Formações]
+      summary: Listar dinossauros de uma formação
+      description: |
+        Retorna os dinossauros cujo `formationId` inclui o ID informado, sem
+        paginação e sem enriquecimento de imagem. Inclui `meta.message` e
+        `meta.count`; retorna `404` se a formação não existir.
+      operationId: getDinosaursByFormation
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          $ref: '#/components/responses/FormationDinosaursOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/formations/{id}:
+    get:
+      tags: [Formações]
+      summary: Buscar formação geológica por ID
+      operationId: getFormationById
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          $ref: '#/components/responses/FormationOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/continents:
+    get:
+      tags: [Continentes]
+      summary: Listar continentes
+      description: Retorna a coleção completa de continentes, sem paginação.
+      operationId: listContinents
+      responses:
+        '200':
+          $ref: '#/components/responses/ContinentListOk'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/continents/{id}/dinosaurs:
+    get:
+      tags: [Continentes]
+      summary: Listar dinossauros de um continente
+      description: |
+        Retorna os dinossauros associados ao continente, sem paginação e sem
+        enriquecimento de imagem. Inclui `meta.message` e `meta.count`; retorna
+        `404` se o continente não existir.
+      operationId: getDinosaursByContinent
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          $ref: '#/components/responses/ContinentDinosaursOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/continents/{id}:
+    get:
+      tags: [Continentes]
+      summary: Buscar continente por ID
+      operationId: getContinentById
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          $ref: '#/components/responses/ContinentOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/countries:
+    get:
+      tags: [Países]
+      summary: Listar países
+      description: Retorna a coleção completa de países, sem paginação.
+      operationId: listCountries
+      responses:
+        '200':
+          $ref: '#/components/responses/CountryListOk'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/countries/{id}/dinosaurs:
+    get:
+      tags: [Países]
+      summary: Listar dinossauros de um país
+      description: |
+        Retorna os dinossauros cujo `countryId` inclui o ID informado, sem
+        paginação e sem enriquecimento de imagem. Inclui `meta.message` e
+        `meta.count`; retorna `404` se o país não existir.
+      operationId: getDinosaursByCountry
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          $ref: '#/components/responses/CountryDinosaursOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/countries/{id}:
+    get:
+      tags: [Países]
+      summary: Buscar país por ID
+      operationId: getCountryById
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          $ref: '#/components/responses/CountryOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/habitats:
+    get:
+      tags: [Habitats]
+      summary: Listar habitats
+      description: Retorna a coleção completa de habitats, sem paginação.
+      operationId: listHabitats
+      responses:
+        '200':
+          $ref: '#/components/responses/HabitatListOk'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/habitats/{id}:
+    get:
+      tags: [Habitats]
+      summary: Buscar habitat por ID
+      operationId: getHabitatById
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          $ref: '#/components/responses/HabitatOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/diets:
+    get:
+      tags: [Dietas]
+      summary: Listar dietas
+      description: Retorna a coleção completa de dietas, sem paginação.
+      operationId: listDiets
+      responses:
+        '200':
+          $ref: '#/components/responses/DietListOk'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/diets/{id}:
+    get:
+      tags: [Dietas]
+      summary: Buscar dieta por ID
+      operationId: getDietById
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          $ref: '#/components/responses/DietOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/families:
+    get:
+      tags: [Famílias]
+      summary: Listar famílias taxonômicas
+      description: |
+        Retorna a coleção completa de famílias, sem paginação. A base mantém
+        25 registros: 16 nomes únicos e 9 IDs legados (2 a 10) duplicados por
+        compatibilidade, todos com `cladeId`.
+      operationId: listFamilies
+      responses:
+        '200':
+          $ref: '#/components/responses/FamilyListOk'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/families/{id}:
+    get:
+      tags: [Famílias]
+      summary: Buscar família por ID
+      operationId: getFamilyById
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          $ref: '#/components/responses/FamilyOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/clades:
+    get:
+      tags: [Clados]
+      summary: Listar clados
+      description: Retorna a coleção completa de clados, sem paginação.
+      operationId: listClades
+      responses:
+        '200':
+          $ref: '#/components/responses/CladeListOk'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/clades/{id}:
+    get:
+      tags: [Clados]
+      summary: Buscar clado por ID
+      operationId: getCladeById
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          $ref: '#/components/responses/CladeOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/classifications:
+    get:
+      tags: [Classificações]
+      summary: Listar classificações
+      description: Retorna a coleção completa de classificações, sem paginação.
+      operationId: listClassifications
+      responses:
+        '200':
+          $ref: '#/components/responses/ClassificationListOk'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/classifications/{id}:
+    get:
+      tags: [Classificações]
+      summary: Buscar classificação por ID
+      operationId: getClassificationById
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          $ref: '#/components/responses/ClassificationOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/discoveries:
+    get:
+      tags: [Descobertas]
+      summary: Listar descobertas
+      description: Retorna a coleção completa de descobertas, sem paginação.
+      operationId: listDiscoveries
+      responses:
+        '200':
+          $ref: '#/components/responses/DiscoveryListOk'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/discoveries/{id}:
+    get:
+      tags: [Descobertas]
+      summary: Buscar descoberta por ID
+      operationId: getDiscoveryById
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          $ref: '#/components/responses/DiscoveryOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/museums:
+    get:
+      tags: [Museus]
+      summary: Listar museus
+      description: Retorna a coleção completa de museus, sem paginação.
+      operationId: listMuseums
+      responses:
+        '200':
+          $ref: '#/components/responses/MuseumListOk'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/museums/{id}:
+    get:
+      tags: [Museus]
+      summary: Buscar museu por ID
+      operationId: getMuseumById
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          $ref: '#/components/responses/MuseumOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  headers:
+    X-Request-Id:
+      description: Identificador da requisição para correlação de logs. Um valor válido enviado pelo cliente é reaproveitado; caso contrário, um UUID é gerado.
+      schema:
+        type: string
+    RateLimit-Policy:
+      description: Política de rate limiting aplicada à janela atual (por exemplo, `100;w=900`).
+      schema:
+        type: string
+    RateLimit-Limit:
+      description: Limite de requisições configurado para a janela atual.
+      schema:
+        type: integer
+        minimum: 1
+    RateLimit-Remaining:
+      description: Requisições restantes na janela atual.
+      schema:
+        type: integer
+        minimum: 0
+    RateLimit-Reset:
+      description: Segundos restantes até a reabertura da janela atual.
+      schema:
+        type: integer
+        minimum: 0
+    Retry-After:
+      description: Segundos até poder tentar novamente. Presente em respostas `429`.
+      schema:
+        type: integer
+        minimum: 0
+
+  parameters:
+    IdPath:
+      name: id
+      in: path
+      required: true
+      description: ID inteiro positivo seguro (`>= 1`). Zeros à esquerda são aceitos; IDs sintaticamente inválidos retornam `400` e IDs inexistentes retornam `404`.
+      schema:
+        type: integer
+        minimum: 1
+    NamePath:
+      name: name
+      in: path
+      required: true
+      description: Termo textual não vazio, com até 100 caracteres após remoção de espaços nas extremidades. Busca parcial e insensível a maiúsculas no campo `name`.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
+    PageQuery:
+      name: page
+      in: query
+      required: false
+      description: Página solicitada. Inteiro `>= 1`; zeros à esquerda são aceitos. Padrão `1`.
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    LimitQuery:
+      name: limit
+      in: query
+      required: false
+      description: Quantidade de itens por página. Inteiro entre `1` e `100`; zeros à esquerda são aceitos. Padrão `10`.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 10
+    RandomLimitQuery:
+      name: limit
+      in: query
+      required: false
+      description: Quantidade de dinossauros aleatórios. Inteiro entre `1` e `50`; padrão `1`. Com `1`, `data` é um objeto; com valor maior, um array.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 1
+    SortQuery:
+      name: sort
+      in: query
+      required: false
+      description: Campo de ordenação. Deve pertencer à allowlist de campos reais de `dinosaurs.json`. Sem `sort`, a ordem original é preservada.
+      schema:
+        type: string
+        enum:
+          - id
+          - name
+          - scientificName
+          - meaning
+          - classificationId
+          - cladeId
+          - familyId
+          - periodId
+          - epochId
+          - dietId
+          - habitatId
+          - continentId
+          - discoveryId
+          - museumId
+          - imageId
+          - length
+          - height
+          - weight
+          - estimatedSpeed
+          - species
+          - genus
+          - status
+    OrderQuery:
+      name: order
+      in: query
+      required: false
+      description: Direção da ordenação. Aceita `asc` ou `desc` sem diferenciar maiúsculas de minúsculas. Só tem efeito quando `sort` é informado.
+      schema:
+        type: string
+        enum: [asc, desc]
+    SearchQuery:
+      name: search
+      in: query
+      required: false
+      description: Busca textual parcial e insensível a maiúsculas em `name`, `scientificName` e `description`. Espaços nas extremidades são removidos; máximo de 100 caracteres. Busca vazia equivale a não filtrar.
+      schema:
+        type: string
+        maxLength: 100
+    PeriodIdFilter:
+      name: periodId
+      in: query
+      required: false
+      description: Filtra pelo ID do período geológico. Inteiro positivo; zeros à esquerda são aceitos.
+      schema:
+        type: integer
+        minimum: 1
+    EpochIdFilter:
+      name: epochId
+      in: query
+      required: false
+      description: Filtra pelo ID da época geológica. Inteiro positivo.
+      schema:
+        type: integer
+        minimum: 1
+    DietIdFilter:
+      name: dietId
+      in: query
+      required: false
+      description: Filtra pelo ID do tipo de dieta. Inteiro positivo.
+      schema:
+        type: integer
+        minimum: 1
+    ContinentIdFilter:
+      name: continentId
+      in: query
+      required: false
+      description: Filtra pelo ID do continente. Inteiro positivo.
+      schema:
+        type: integer
+        minimum: 1
+    CountryIdFilter:
+      name: countryId
+      in: query
+      required: false
+      description: Filtra pelo ID de país presente no array `countryId` do dinossauro (correspondência por inclusão). Inteiro positivo.
+      schema:
+        type: integer
+        minimum: 1
+    FormationIdFilter:
+      name: formationId
+      in: query
+      required: false
+      description: Filtra pelo ID de formação presente no array `formationId` do dinossauro (correspondência por inclusão). Inteiro positivo.
+      schema:
+        type: integer
+        minimum: 1
+    FamilyIdFilter:
+      name: familyId
+      in: query
+      required: false
+      description: Filtra pelo ID da família taxonômica. Inteiro positivo.
+      schema:
+        type: integer
+        minimum: 1
+    CladeIdFilter:
+      name: cladeId
+      in: query
+      required: false
+      description: Filtra pelo ID do clado evolutivo. Inteiro positivo.
+      schema:
+        type: integer
+        minimum: 1
+    HabitatIdFilter:
+      name: habitatId
+      in: query
+      required: false
+      description: Filtra pelo ID do habitat. Inteiro positivo.
+      schema:
+        type: integer
+        minimum: 1
+    ClassificationIdFilter:
+      name: classificationId
+      in: query
+      required: false
+      description: Filtra pelo ID da classificação taxonômica. Inteiro positivo.
+      schema:
+        type: integer
+        minimum: 1
+    MuseumIdFilter:
+      name: museumId
+      in: query
+      required: false
+      description: Filtra pelo ID do museu. Inteiro positivo.
+      schema:
+        type: integer
+        minimum: 1
+    IdFilter:
+      name: id
+      in: query
+      required: false
+      description: Filtro exato pelo ID do dinossauro. Inteiro positivo; zeros à esquerda são aceitos.
+      schema:
+        type: integer
+        minimum: 1
+    DiscoveryIdFilter:
+      name: discoveryId
+      in: query
+      required: false
+      description: Filtro exato pelo ID da descoberta. Inteiro positivo.
+      schema:
+        type: integer
+        minimum: 1
+    ImageIdFilter:
+      name: imageId
+      in: query
+      required: false
+      description: Filtro exato pelo ID da imagem. Inteiro positivo.
+      schema:
+        type: integer
+        minimum: 1
+    LengthFilter:
+      name: length
+      in: query
+      required: false
+      description: Filtro exato pelo comprimento em metros. Número decimal não negativo (comparação numérica).
+      schema:
+        type: number
+        minimum: 0
+    HeightFilter:
+      name: height
+      in: query
+      required: false
+      description: Filtro exato pela altura em metros. Número decimal não negativo.
+      schema:
+        type: number
+        minimum: 0
+    WeightFilter:
+      name: weight
+      in: query
+      required: false
+      description: Filtro exato pelo peso em quilogramas. Número decimal não negativo.
+      schema:
+        type: number
+        minimum: 0
+    EstimatedSpeedFilter:
+      name: estimatedSpeed
+      in: query
+      required: false
+      description: Filtro exato pela velocidade estimada em km/h. Número decimal não negativo.
+      schema:
+        type: number
+        minimum: 0
+    LengthMinFilter:
+      name: lengthMin
+      in: query
+      required: false
+      description: Comprimento mínimo em metros (`length >= valor`). Número decimal não negativo.
+      schema:
+        type: number
+        minimum: 0
+    LengthMaxFilter:
+      name: lengthMax
+      in: query
+      required: false
+      description: Comprimento máximo em metros (`length <= valor`). Número decimal não negativo.
+      schema:
+        type: number
+        minimum: 0
+    HeightMinFilter:
+      name: heightMin
+      in: query
+      required: false
+      description: Altura mínima em metros (`height >= valor`). Número decimal não negativo.
+      schema:
+        type: number
+        minimum: 0
+    HeightMaxFilter:
+      name: heightMax
+      in: query
+      required: false
+      description: Altura máxima em metros (`height <= valor`). Número decimal não negativo.
+      schema:
+        type: number
+        minimum: 0
+    WeightMinFilter:
+      name: weightMin
+      in: query
+      required: false
+      description: Peso mínimo em quilogramas (`weight >= valor`). Número decimal não negativo.
+      schema:
+        type: number
+        minimum: 0
+    WeightMaxFilter:
+      name: weightMax
+      in: query
+      required: false
+      description: Peso máximo em quilogramas (`weight <= valor`). Número decimal não negativo.
+      schema:
+        type: number
+        minimum: 0
+    EstimatedSpeedMinFilter:
+      name: estimatedSpeedMin
+      in: query
+      required: false
+      description: Velocidade estimada mínima em km/h (`estimatedSpeed >= valor`). Número decimal não negativo.
+      schema:
+        type: number
+        minimum: 0
+    EstimatedSpeedMaxFilter:
+      name: estimatedSpeedMax
+      in: query
+      required: false
+      description: Velocidade estimada máxima em km/h (`estimatedSpeed <= valor`). Número decimal não negativo.
+      schema:
+        type: number
+        minimum: 0
+    NameFilter:
+      name: name
+      in: query
+      required: false
+      description: Filtro exato e sensível a maiúsculas pelo campo `name`. Texto único.
+      schema:
+        type: string
+    ScientificNameFilter:
+      name: scientificName
+      in: query
+      required: false
+      description: Filtro exato e sensível a maiúsculas pelo campo `scientificName`. Texto único.
+      schema:
+        type: string
+    MeaningFilter:
+      name: meaning
+      in: query
+      required: false
+      description: Filtro exato e sensível a maiúsculas pelo campo `meaning`. Texto único.
+      schema:
+        type: string
+    SpeciesFilter:
+      name: species
+      in: query
+      required: false
+      description: Filtro exato e sensível a maiúsculas pelo campo `species`. Texto único.
+      schema:
+        type: string
+    GenusFilter:
+      name: genus
+      in: query
+      required: false
+      description: Filtro exato e sensível a maiúsculas pelo campo `genus`. Texto único.
+      schema:
+        type: string
+    StatusFilter:
+      name: status
+      in: query
+      required: false
+      description: Filtro exato e sensível a maiúsculas pelo campo `status` (por exemplo, `Válido` ou `Debated`). Texto único.
+      schema:
+        type: string
+    DescriptionFilter:
+      name: description
+      in: query
+      required: false
+      description: Filtro exato e sensível a maiúsculas pelo campo `description`. Texto único.
+      schema:
+        type: string
+
+  responses:
+    HealthOk:
+      description: Status operacional da instância.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HealthResponse'
+          example:
+            success: true
+            data:
+              status: ok
+              version: "2.5.0"
+              uptime: 12.34
+              timestamp: "2026-12-26T12:00:00.000Z"
+    ApiInfoOk:
+      description: Metadados públicos e totais da API.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiInfoResponse'
+          example:
+            success: true
+            data:
+              name: DinoAtlas API
+              version: "2.5.0"
+              description: Uma API REST pública para dados estruturados sobre dinossauros e informações paleontológicas relacionadas.
+              status: Online
+              totalDinosaurs: 100
+              totalEndpoints: 36
+              author: Davi Ferreira
+              github: https://github.com/Dferreiraz/DinoAtlasAPI
+              lastUpdate: "2026-12-25"
+    ApiStatusOk:
+      description: Status, versão, timestamp e uptime da API.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiStatusResponse'
+          example:
+            success: true
+            data:
+              status: online
+              version: "2.5.0"
+              timestamp: "2026-12-26T12:00:00.000Z"
+              uptime: 12.34
+    StatisticsOk:
+      description: Totais das tabelas de referência e quantidades efetivamente em uso.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/StatisticsResponse'
+          example:
+            success: true
+            data:
+              totalDinosaurs: 100
+              totalFamilies: 25
+              totalPeriods: 3
+              totalContinents: 7
+              totalCountries: 17
+              totalDiscoveries: 100
+              usage:
+                families: 16
+                periods: 3
+                continents: 7
+                countries: 17
+    DinosaurListOk:
+      description: Lista paginada de dinossauros com dados de imagem injetados.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/DinosaurListResponse'
+    DinosaurRandomOk:
+      description: Um dinossauro (`limit=1`) ou uma lista aleatória (`limit>1`), sempre com `meta.count`.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/DinosaurRandomResponse'
+    DinosaurNameSearchOk:
+      description: Dinossauros cujo nome contém o termo informado, com dados de imagem injetados.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/DinosaurNameSearchResponse'
+    DinosaurImagesOk:
+      description: Registros de mídia associados ao dinossauro.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/DinosaurImagesResponse'
+    DinosaurOk:
+      description: Dinossauro específico com dados de imagem injetados.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/DinosaurResponse'
+    ImageListOk:
+      description: Lista completa de registros de mídia.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ImageListResponse'
+    PeriodListOk:
+      description: Lista completa de períodos geológicos.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PeriodListResponse'
+    PeriodOk:
+      description: Período geológico encontrado.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PeriodResponse'
+    EpochListOk:
+      description: Lista completa de épocas geológicas.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/EpochListResponse'
+    EpochOk:
+      description: Época geológica encontrada.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/EpochResponse'
+    FormationListOk:
+      description: Lista completa de formações geológicas.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FormationListResponse'
+    FormationDinosaursOk:
+      description: Dinossauros encontrados na formação, com `meta.message` e `meta.count`.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FormationDinosaursResponse'
+    FormationOk:
+      description: Formação geológica encontrada.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FormationResponse'
+    ContinentListOk:
+      description: Lista completa de continentes.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ContinentListResponse'
+    ContinentDinosaursOk:
+      description: Dinossauros associados ao continente, com `meta.message` e `meta.count`.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ContinentDinosaursResponse'
+    ContinentOk:
+      description: Continente encontrado.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ContinentResponse'
+    CountryListOk:
+      description: Lista completa de países.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CountryListResponse'
+    CountryDinosaursOk:
+      description: Dinossauros associados ao país, com `meta.message` e `meta.count`.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CountryDinosaursResponse'
+    CountryOk:
+      description: País encontrado.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CountryResponse'
+    HabitatListOk:
+      description: Lista completa de habitats.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HabitatListResponse'
+    HabitatOk:
+      description: Habitat encontrado.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HabitatResponse'
+    DietListOk:
+      description: Lista completa de dietas.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/DietListResponse'
+    DietOk:
+      description: Dieta encontrada.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/DietResponse'
+    FamilyListOk:
+      description: Lista completa de famílias taxonômicas, incluindo os IDs legados 2 a 10.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FamilyListResponse'
+    FamilyOk:
+      description: Família encontrada.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FamilyResponse'
+    CladeListOk:
+      description: Lista completa de clados.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CladeListResponse'
+    CladeOk:
+      description: Clado encontrado.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CladeResponse'
+    ClassificationListOk:
+      description: Lista completa de classificações.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ClassificationListResponse'
+    ClassificationOk:
+      description: Classificação encontrada.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ClassificationResponse'
+    DiscoveryListOk:
+      description: Lista completa de descobertas.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/DiscoveryListResponse'
+    DiscoveryOk:
+      description: Descoberta encontrada.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/DiscoveryResponse'
+    MuseumListOk:
+      description: Lista completa de museus.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MuseumListResponse'
+    MuseumOk:
+      description: Museu encontrado.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MuseumResponse'
+    BadRequest:
+      description: Parâmetro inválido, repetido, fora da faixa ou em formato de array/objeto.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            message: "O parâmetro 'limit' deve ser um número inteiro entre 1 e 100."
+    NotFound:
+      description: Recurso solicitado não existe.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            message: Recurso não encontrado.
+    TooManyRequests:
+      description: Limite de 100 requisições por 15 minutos por cliente excedido.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+        Retry-After: { $ref: '#/components/headers/Retry-After' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            message: Muitas requisições originadas deste IP. Por favor, tente novamente após 15 minutos.
+    InternalServerError:
+      description: Erro interno inesperado, sem exposição de detalhes técnicos.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            message: Erro interno do servidor.
+
+  schemas:
+    SuccessTrue:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+    ErrorResponse:
+      type: object
+      required: [success, message]
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+        message:
+          type: string
+          description: Mensagem pública segura, sem detalhes técnicos, stack trace ou caminhos internos.
+    PaginationMeta:
+      type: object
+      required: [page, limit, total, totalPages]
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+    CountMeta:
+      type: object
+      required: [count]
+      properties:
+        count:
+          type: integer
+          minimum: 1
+    TotalMeta:
+      type: object
+      required: [total]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+    DinosaurImagesMeta:
+      type: object
+      required: [dinosaurId, total]
+      properties:
+        dinosaurId:
+          type: integer
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+    RelatedDinosaursMeta:
+      type: object
+      required: [message, count]
+      properties:
+        message:
+          type: string
+          description: Mensagem contextual com o nome do continente, país ou formação.
+        count:
+          type: integer
+          minimum: 0
+
+    HealthData:
+      type: object
+      required: [status, version, uptime, timestamp]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        version:
+          type: string
+          example: "2.5.0"
+        uptime:
+          type: number
+          description: Tempo de atividade do processo em segundos.
+        timestamp:
+          type: string
+          format: date-time
+    HealthResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: '#/components/schemas/HealthData'
+
+    ApiInfoData:
+      type: object
+      required:
+        - name
+        - version
+        - description
+        - status
+        - totalDinosaurs
+        - totalEndpoints
+        - author
+        - github
+        - lastUpdate
+      properties:
+        name:
+          type: string
+          example: DinoAtlas API
+        version:
+          type: string
+          example: "2.5.0"
+        description:
+          type: string
+        status:
+          type: string
+          example: Online
+        totalDinosaurs:
+          type: integer
+          minimum: 0
+        totalEndpoints:
+          type: integer
+          minimum: 0
+          description: Quantidade de rotas GET montadas sob /api (36 nesta versão).
+        author:
+          type: string
+          example: Davi Ferreira
+        github:
+          type: string
+          format: uri
+        lastUpdate:
+          type: string
+          format: date
+    ApiInfoResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: '#/components/schemas/ApiInfoData'
+
+    ApiStatusData:
+      type: object
+      required: [status, version, timestamp, uptime]
+      properties:
+        status:
+          type: string
+          example: online
+        version:
+          type: string
+          example: "2.5.0"
+        timestamp:
+          type: string
+          format: date-time
+        uptime:
+          type: number
+          description: Tempo de atividade do processo em segundos.
+    ApiStatusResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: '#/components/schemas/ApiStatusData'
+
+    StatisticsData:
+      type: object
+      required:
+        - totalDinosaurs
+        - totalFamilies
+        - totalPeriods
+        - totalContinents
+        - totalCountries
+        - totalDiscoveries
+        - usage
+      properties:
+        totalDinosaurs:
+          type: integer
+          minimum: 0
+        totalFamilies:
+          type: integer
+          minimum: 0
+          description: Total de registros em families.json (inclui IDs legados duplicados).
+        totalPeriods:
+          type: integer
+          minimum: 0
+        totalContinents:
+          type: integer
+          minimum: 0
+        totalCountries:
+          type: integer
+          minimum: 0
+        totalDiscoveries:
+          type: integer
+          minimum: 0
+        usage:
+          type: object
+          required: [families, periods, continents, countries]
+          properties:
+            families:
+              type: integer
+              minimum: 0
+            periods:
+              type: integer
+              minimum: 0
+            continents:
+              type: integer
+              minimum: 0
+            countries:
+              type: integer
+              minimum: 0
+    StatisticsResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: '#/components/schemas/StatisticsData'
+
+    DinosaurBase:
+      type: object
+      description: registro de dinosaurs.json com os 28 campos persistidos.
+      required:
+        - id
+        - name
+        - scientificName
+        - meaning
+        - classificationId
+        - cladeId
+        - familyId
+        - periodId
+        - epochId
+        - dietId
+        - habitatId
+        - formationId
+        - continentId
+        - countryId
+        - discoveryId
+        - museumId
+        - imageId
+        - length
+        - height
+        - weight
+        - estimatedSpeed
+        - species
+        - genus
+        - status
+        - description
+        - characteristics
+        - curiosities
+        - sources
+      properties:
+        id:
+          type: integer
+          minimum: 1
+          example: 1
+        name:
+          type: string
+          example: Tyrannosaurus Rex
+        scientificName:
+          type: string
+          example: Tyrannosaurus rex
+        meaning:
+          type: string
+          example: Lagarto Tirano
+        classificationId:
+          type: integer
+          minimum: 1
+        cladeId:
+          type: integer
+          minimum: 1
+        familyId:
+          type: integer
+          minimum: 1
+        periodId:
+          type: integer
+          minimum: 1
+        epochId:
+          type: integer
+          minimum: 1
+        dietId:
+          type: integer
+          minimum: 1
+        habitatId:
+          type: integer
+          minimum: 1
+        formationId:
+          type: array
+          minItems: 1
+          items:
+            type: integer
+            minimum: 1
+          example: [1]
+        continentId:
+          type: integer
+          minimum: 1
+        countryId:
+          type: array
+          minItems: 1
+          items:
+            type: integer
+            minimum: 1
+          example: [1]
+        discoveryId:
+          type: integer
+          minimum: 1
+        museumId:
+          type: integer
+          minimum: 1
+        imageId:
+          type: integer
+          minimum: 1
+        length:
+          type: number
+          minimum: 0
+          description: Comprimento em metros.
+          example: 12.3
+        height:
+          type: number
+          minimum: 0
+          description: Altura em metros.
+          example: 4
+        weight:
+          type: number
+          minimum: 0
+          description: Peso em quilogramas.
+          example: 8400
+        estimatedSpeed:
+          type: number
+          minimum: 0
+          description: Velocidade estimada em km/h.
+          example: 27
+        species:
+          type: string
+          example: T. rex
+        genus:
+          type: string
+          example: Tyrannosaurus
+        status:
+          type: string
+          minLength: 1
+          description: Status taxonômico atual (por exemplo, `Válido` ou `Debated`).
+        description:
+          type: string
+        characteristics:
+          type: array
+          items:
+            type: string
+        curiosities:
+          type: array
+          items:
+            type: string
+        sources:
+          type: array
+          items:
+            type: string
+    Dinosaur:
+      description: |
+        Dinossauro com os 28 campos persistidos e os quatro campos de imagem
+        injetados pela API (`imagem`, `thumbnail`, `imageAuthor` e
+        `imageLicense`), que podem ser `null` quando não há imagem associada.
+      allOf:
+        - $ref: '#/components/schemas/DinosaurBase'
+        - type: object
+          required: [imagem, thumbnail, imageAuthor, imageLicense]
+          properties:
+            imagem:
+              type: string
+              format: uri
+              nullable: true
+              description: URL da imagem principal.
+            thumbnail:
+              type: string
+              format: uri
+              nullable: true
+              description: URL da miniatura.
+            imageAuthor:
+              type: string
+              nullable: true
+            imageLicense:
+              type: string
+              nullable: true
+
+    Image:
+      type: object
+      required:
+        - id
+        - dinosaurId
+        - thumbnail
+        - image
+        - author
+        - license
+        - modified
+        - modification
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        dinosaurId:
+          type: integer
+          minimum: 1
+        thumbnail:
+          type: string
+          format: uri
+        image:
+          type: string
+          format: uri
+        author:
+          type: string
+        license:
+          type: string
+        modified:
+          type: boolean
+        modification:
+          type: string
+          description: Descrição da alteração quando `modified=true`; string vazia quando `modified=false` e nenhuma alteração foi registrada.
+
+    Period:
+      type: object
+      required: [id, name, startMillionYears, endMillionYears, description]
+      properties:
+        id: { type: integer, minimum: 1 }
+        name: { type: string }
+        startMillionYears: { type: number }
+        endMillionYears: { type: number }
+        description: { type: string }
+    Epoch:
+      type: object
+      required: [id, name, periodId, description]
+      properties:
+        id: { type: integer, minimum: 1 }
+        name: { type: string }
+        periodId: { type: integer, minimum: 1 }
+        description: { type: string }
+    Formation:
+      type: object
+      required: [id, name, countryId, periodId, description]
+      properties:
+        id: { type: integer, minimum: 1 }
+        name: { type: string }
+        countryId: { type: integer, minimum: 1 }
+        periodId: { type: integer, minimum: 1 }
+        description: { type: string }
+    Continent:
+      type: object
+      required: [id, name, code, description]
+      properties:
+        id: { type: integer, minimum: 1 }
+        name: { type: string }
+        code: { type: string }
+        description: { type: string }
+    Country:
+      type: object
+      required: [id, name, continentId, code, description]
+      properties:
+        id: { type: integer, minimum: 1 }
+        name: { type: string }
+        continentId: { type: integer, minimum: 1 }
+        code: { type: string }
+        description: { type: string }
+    Habitat:
+      type: object
+      required: [id, name, description]
+      properties:
+        id: { type: integer, minimum: 1 }
+        name: { type: string }
+        description: { type: string }
+    Diet:
+      type: object
+      required: [id, name, description]
+      properties:
+        id: { type: integer, minimum: 1 }
+        name: { type: string }
+        description: { type: string }
+    Family:
+      type: object
+      required: [id, name, cladeId, description]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+          description: IDs 2 a 10 são registros legados duplicados por compatibilidade.
+        name: { type: string }
+        cladeId: { type: integer, minimum: 1 }
+        description: { type: string }
+    Clade:
+      type: object
+      required: [id, name, description]
+      properties:
+        id: { type: integer, minimum: 1 }
+        name: { type: string }
+        description: { type: string }
+    Classification:
+      type: object
+      required: [id, name, description]
+      properties:
+        id: { type: integer, minimum: 1 }
+        name: { type: string }
+        description: { type: string }
+    Discovery:
+      type: object
+      required: [id, dinosaurId, museumId, discoveredBy, year, location, description]
+      properties:
+        id: { type: integer, minimum: 1 }
+        dinosaurId: { type: integer, minimum: 1 }
+        museumId: { type: integer, minimum: 1 }
+        discoveredBy: { type: string }
+        year: { type: number }
+        location: { type: string }
+        description: { type: string }
+    Museum:
+      type: object
+      required: [id, name, countryId, city, website]
+      properties:
+        id: { type: integer, minimum: 1 }
+        name: { type: string }
+        countryId: { type: integer, minimum: 1 }
+        city: { type: string }
+        website:
+          type: string
+          format: uri
+
+    DinosaurResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: '#/components/schemas/Dinosaur'
+    DinosaurListResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data, meta]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Dinosaur'
+            meta:
+              $ref: '#/components/schemas/PaginationMeta'
+    DinosaurNameSearchResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Dinosaur'
+    DinosaurRandomSingleResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data, meta]
+          properties:
+            data:
+              $ref: '#/components/schemas/Dinosaur'
+            meta:
+              $ref: '#/components/schemas/CountMeta'
+    DinosaurRandomArrayResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data, meta]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Dinosaur'
+            meta:
+              $ref: '#/components/schemas/CountMeta'
+    DinosaurRandomResponse:
+      oneOf:
+        - $ref: '#/components/schemas/DinosaurRandomSingleResponse'
+        - $ref: '#/components/schemas/DinosaurRandomArrayResponse'
+    DinosaurImagesResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data, meta]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Image'
+            meta:
+              $ref: '#/components/schemas/DinosaurImagesMeta'
+    ImageListResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data, meta]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Image'
+            meta:
+              $ref: '#/components/schemas/TotalMeta'
+
+    PeriodResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: '#/components/schemas/Period'
+    PeriodListResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Period'
+    EpochResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: '#/components/schemas/Epoch'
+    EpochListResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Epoch'
+    FormationResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: '#/components/schemas/Formation'
+    FormationListResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Formation'
+    FormationDinosaursResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data, meta]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/DinosaurBase'
+            meta:
+              $ref: '#/components/schemas/RelatedDinosaursMeta'
+    ContinentResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: '#/components/schemas/Continent'
+    ContinentListResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Continent'
+    ContinentDinosaursResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data, meta]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/DinosaurBase'
+            meta:
+              $ref: '#/components/schemas/RelatedDinosaursMeta'
+    CountryResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: '#/components/schemas/Country'
+    CountryListResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Country'
+    CountryDinosaursResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data, meta]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/DinosaurBase'
+            meta:
+              $ref: '#/components/schemas/RelatedDinosaursMeta'
+    HabitatResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: '#/components/schemas/Habitat'
+    HabitatListResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Habitat'
+    DietResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: '#/components/schemas/Diet'
+    DietListResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Diet'
+    FamilyResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: '#/components/schemas/Family'
+    FamilyListResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Family'
+    CladeResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: '#/components/schemas/Clade'
+    CladeListResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Clade'
+    ClassificationResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: '#/components/schemas/Classification'
+    ClassificationListResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Classification'
+    DiscoveryResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: '#/components/schemas/Discovery'
+    DiscoveryListResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Discovery'
+    MuseumResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: '#/components/schemas/Museum'
+    MuseumListResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessTrue'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Museum'
