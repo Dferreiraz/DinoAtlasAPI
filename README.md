@@ -6,20 +6,29 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Dferreiraz/DinoAtlasAPI/actions/workflows/ci.yml">
+    <img src="https://github.com/Dferreiraz/DinoAtlasAPI/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI">
+  </a>
   <img src="https://img.shields.io/badge/Version-2.5.0-blue" alt="Version 2.5.0">
-  <img src="https://img.shields.io/badge/Node.js-18%2B-green" alt="Node.js">
+  <img src="https://img.shields.io/badge/Node.js-%3E%3D18.18.0-green" alt="Node.js >=18.18.0">
   <img src="https://img.shields.io/badge/Express-4.x-black" alt="Express">
+  <img src="https://img.shields.io/badge/Testes-979%20passando-brightgreen" alt="979 testes">
+  <img src="https://img.shields.io/badge/Cobertura-~99.6%25-brightgreen" alt="Cobertura ~99.6%">
+  <img src="https://img.shields.io/badge/OpenAPI-3.0.3-6BA539" alt="OpenAPI 3.0.3">
   <img src="https://img.shields.io/badge/Status-Em%20desenvolvimento-orange" alt="Status">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-yellow" alt="License: PolyForm Noncommercial 1.0.0">
 </p>
 
 <p align="center">
   • <a href="#-sobre-o-projeto">Sobre</a> •
+  <a href="#-screenshots">Screenshots</a> •
   <a href="#-api-online">API Online</a> •
+  <a href="#-openapi-303">OpenAPI</a> •
   <a href="#-como-executar-o-projeto">Como executar</a> •
-  <a href="#-exemplos-de-endpoints">Endpoints</a> •
+  <a href="#-testes-cobertura-e-ci">Testes e CI</a> •
   <br>
-  • <a href="#-pré-requisitos">Pré-requisitos</a> •
+  • <a href="#-exemplos-de-endpoints">Endpoints</a> •
+  <a href="#-pré-requisitos">Pré-requisitos</a> •
   <a href="#-tecnologias">Tecnologias</a> •
   <a href="#-estrutura-do-projeto">Estrutura</a> •
   <a href="#-como-contribuir">Contribuir</a> •
@@ -38,7 +47,9 @@ O projeto foi desenvolvido utilizando **Node.js** e **Express**, seguindo uma ar
 
 Atualmente, os dados são armazenados em arquivos **JSON**, permitindo uma estrutura simples, organizada e de fácil manutenção.
 
-A base de dados conta atualmente com **100 dinossauros cadastrados, todos com imagens associadas**.
+A base de dados conta atualmente com **100 dinossauros cadastrados, todos com imagens associadas**, **100 descobertas**, **100 registros de mídia**, **46 formações geológicas**, **8 clados**, **25 famílias taxonômicas** (16 nomes únicos e 9 IDs legados preservados por compatibilidade), **17 países**, **7 continentes** e **13 museus**.
+
+A API expõe **36 endpoints `GET`** sob `/api` (além do health check operacional `GET /health`), documentados na página pública `/docs` e no contrato [`docs/openapi.yaml`](docs/openapi.yaml). A suíte possui **38 suítes e 979 testes**, com cobertura de aproximadamente **99,6%**.
 
 ### 🎯 Objetivos do projeto
 
@@ -51,6 +62,22 @@ A DinoAtlas foi criada com os seguintes objetivos:
 - Criar um projeto source-available para portfólio;
 - Servir futuramente como base para outros projetos do ecossistema DinoAtlas;
 - Continuar expandindo a base de dados paleontológica.
+
+---
+
+## 📸 Screenshots
+
+### Documentação pública (`/docs`)
+
+![Página de documentação pública da DinoAtlas API em /docs](docs/screenshots/docs-overview.png)
+
+### Recursos e endpoints (`/docs#recursos-endpoints`)
+
+![Seção de recursos e endpoints da documentação com os 36 endpoints GET](docs/screenshots/docs-endpoints.png)
+
+### Resposta real da API (`GET /api/dinosaurs/1`)
+
+![Resposta JSON de GET /api/dinosaurs/1 com os 32 campos retornados](docs/screenshots/api-response.png)
 
 ---
 
@@ -114,6 +141,23 @@ https://dinoapi-swg8.onrender.com
 A documentação apresenta os endpoints disponíveis, parâmetros, filtros e informações relacionadas aos recursos da API.
 
 Para consultar o código-fonte e o histórico de versões, acesse a [release 2.5.0 no GitHub](https://github.com/Dferreiraz/DinoAtlasAPI/releases/tag/2.5.0).
+
+---
+
+## 📘 OpenAPI 3.0.3
+
+O contrato OpenAPI da API está versionado em [`docs/openapi.yaml`](./docs/openapi.yaml), na versão **OpenAPI 3.0.3**, correspondente à versão **2.5.0** do projeto.
+
+A especificação cobre:
+
+- os **36 endpoints `GET` sob `/api`** e o endpoint operacional `GET /health`;
+- parâmetros de rota, paginação, busca, ordenação e a allowlist completa de filtros de `/api/dinosaurs`;
+- schemas das entidades reais da base, incluindo os **28 campos persistidos dos dinossauros** e os quatro campos de imagem injetados na resposta;
+- envelopes `success`/`data`/`meta` e metadados de paginação, contagem e relações;
+- respostas de erro `400`, `404`, `429`, `500` e os cabeçalhos `X-Request-Id`, `RateLimit-Policy`, `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` e `Retry-After`;
+- servidores público e local, sem autenticação.
+
+O arquivo pode ser importado em Swagger Editor, Redoc, Postman ou Insomnia. Ele é um contrato estático: a rota `/api/docs` continua **inexistente (`404`) de forma deliberada**, e a documentação navegável é servida em `/docs`.
 
 ---
 
@@ -228,6 +272,26 @@ http://localhost:3000
 
 ---
 
+## 🧪 Testes, cobertura e CI
+
+A suíte completa utiliza Jest e cobre testes unitários, de integração, de rotas e de integridade dos dados:
+
+```bash
+npm test -- --runInBand        # 38 suítes, 979 testes
+npm run test:coverage -- --runInBand
+```
+
+A cobertura atual é de aproximadamente **99,6%** (99,65% de statements, 92,08% de branches, 100% de functions e 99,63% de lines), com thresholds globais configurados no `jest.config.js`.
+
+O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) roda em `push` para `main` e em `pull_request` e executa:
+
+- verificação de sintaxe dos arquivos JS rastreados;
+- suíte completa em Node.js `20.x` e `22.x`;
+- `npm audit --omit=dev`;
+- cobertura com thresholds e publicação do artefato `coverage/`.
+
+---
+
 ## 📌 Exemplos de Endpoints
 
 ### Informações e metadados da API
@@ -291,8 +355,18 @@ A documentação detalhada dos endpoints está disponível em:
 Também é possível acessar a documentação online através do deploy da API:
 
 ```text
-https://dinoapi-swg8.onrender.com
+https://dinoapi-swg8.onrender.com/docs
 ```
+
+A documentação complementar fica em [`docs/`](./docs):
+
+- [Contrato OpenAPI 3.0.3](docs/openapi.yaml)
+- [Endpoints](docs/endpoints.md)
+- [Filtros, busca e validação](docs/filters.md)
+- [Respostas e códigos HTTP](docs/responses.md)
+- [Integridade dos dados](docs/data-integrity.md)
+- [Banco de dados](docs/database.md)
+- [Operação e deploy](docs/operations.md)
 
 ---
 
@@ -301,7 +375,7 @@ https://dinoapi-swg8.onrender.com
 Antes de começar, você precisará ter instalado em sua máquina:
 
 - [Git](https://git-scm.com/)
-- [Node.js](https://nodejs.org/)
+- [Node.js](https://nodejs.org/) **>= 18.18.0** (conforme `engines.node` do `package.json`)
 - [Visual Studio Code](https://code.visualstudio.com/)
 
 ---
@@ -334,7 +408,14 @@ As seguintes tecnologias e ferramentas foram utilizadas no desenvolvimento do pr
 ```text
 DinoAtlas API
 │
-├── docs/                  # Documentação detalhada da API
+├── .github/
+│   └── workflows/
+│       └── ci.yml         # Sintaxe, testes em Node 20/22, audit e cobertura
+│
+├── docs/
+│   ├── openapi.yaml       # Contrato OpenAPI 3.0.3
+│   ├── screenshots/       # Capturas de /docs e de resposta real da API
+│   └── ...                # Endpoints, filtros, respostas, banco e integridade
 │
 ├── public/                # Arquivos estáticos e front-end
 │
