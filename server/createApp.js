@@ -2,15 +2,30 @@ const express = require('express');
 const path = require('path');
 const cors = require('cors');
 const helmet = require('helmet');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
+const swaggerUiDist = require('swagger-ui-dist');
 
 const routes = require('./routes');
 const middleware = require('./middleware');
 const { createRateLimitKeyGenerator } = require('./utils/rateLimitKey');
 const { createRateLimitHandler } = require('./utils/rateLimitHandler');
-const { PUBLIC_DIR } = require('./utils/paths');
+const { PUBLIC_DIR, PROJECT_ROOT } = require('./utils/paths');
 const { countGetRoutes } = require('./utils/endpoints');
 const version = require('./utils/version');
+
+const OPENAPI_PATH = path.join(PROJECT_ROOT, 'docs', 'openapi.yaml');
+const SWAGGER_PUBLIC_DIR = path.join(PUBLIC_DIR, 'swagger');
+const SWAGGER_UI_DIR = swaggerUiDist.getAbsoluteFSPath();
+
+// Apenas os arquivos necessários da distribuição local do Swagger UI são
+// expostos; o restante (mapas, pacotes e documentação da dependência) não é.
+const SWAGGER_UI_ASSETS = Object.freeze({
+  'swagger-ui.css': 'swagger-ui.css',
+  'swagger-ui-bundle.js': 'swagger-ui-bundle.js',
+  'swagger-ui-standalone-preset.js': 'swagger-ui-standalone-preset.js',
+  'favicon-16x16.png': 'favicon-16x16.png',
+  'favicon-32x32.png': 'favicon-32x32.png'
+});
 
 const DEFAULT_RATE_LIMIT = Object.freeze({
   windowMs: 15 * 60 * 1000,
@@ -104,6 +119,30 @@ const createApp = (options = {}) => {
   // O limite de 100 KB faz parte do contrato documentado em docs/responses.md.
   app.use(express.json({ limit: '100kb' }));
   app.use(express.urlencoded({ extended: true, limit: '100kb' }));
+
+  // Swagger UI auto-hospedado em /swagger, fora de /api (não consome cota do
+  // rate limiter). O HTML e o script de inicialização são locais e não usam
+  // scripts, estilos ou handlers inline; o contrato bruto fica em
+  // /swagger/openapi.yaml. /docs e /api/docs permanecem inalterados.
+  app.get(['/swagger', '/swagger/'], (req, res) => {
+    return res.sendFile(path.join(SWAGGER_PUBLIC_DIR, 'index.html'));
+  });
+
+  app.get('/swagger/swagger-init.js', (req, res) => {
+    return res.sendFile(path.join(SWAGGER_PUBLIC_DIR, 'swagger-init.js'));
+  });
+
+  app.get('/swagger/openapi.yaml', (req, res) => {
+    res.type('application/yaml');
+    return res.sendFile(OPENAPI_PATH);
+  });
+
+  app.get('/swagger/:asset', (req, res, next) => {
+    const asset = SWAGGER_UI_ASSETS[req.params.asset];
+    if (!asset) return next();
+    return res.sendFile(path.join(SWAGGER_UI_DIR, asset));
+  });
+
   app.use(express.static(PUBLIC_DIR));
 
   // A página de documentação vive em public/src/page/documentacao.html e usa

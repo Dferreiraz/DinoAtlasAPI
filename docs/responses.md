@@ -10,7 +10,7 @@ exceção dos arquivos estáticos servidos pela interface pública.
 |--------|-------------|--------------------|
 | **200** | `OK` | A requisição foi bem-sucedida e os dados foram retornados. |
 | **400** | `Bad Request` | Parâmetro inválido, repetido, fora da faixa ou em formato de array/objeto. |
-| **404** | `Not Found` | O recurso solicitado não existe ou a rota é desconhecida. |
+| **404** | `Not Found` | O recurso solicitado não existe, a rota é desconhecida ou o método HTTP não é suportado (a API não retorna `405`). |
 | **413** | `Payload Too Large` | O corpo da requisição excede o limite explícito de 100 KB (`limit: '100kb'` nos parsers JSON e URL-encoded). |
 | **429** | `Too Many Requests` | O limite de requisições por IP foi excedido. |
 | **500** | `Internal Server Error` | Erro interno inesperado no servidor. |

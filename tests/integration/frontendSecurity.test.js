@@ -19,7 +19,8 @@ const INLINE_STYLE_BLOCK = /<style[\s>]/i;
 describe('Segurança do frontend', () => {
   it.each([
     'public/src/js/script.js',
-    'public/src/js/documentacao.js'
+    'public/src/js/documentacao.js',
+    'public/swagger/swagger-init.js'
   ])('%s não usa APIs de inserção de HTML', (file) => {
     const script = readProjectFile(file);
 
@@ -28,7 +29,8 @@ describe('Segurança do frontend', () => {
 
   it.each([
     'public/index.html',
-    'public/src/page/documentacao.html'
+    'public/src/page/documentacao.html',
+    'public/swagger/index.html'
   ])('%s não usa handlers, estilos ou scripts inline', (file) => {
     const html = readProjectFile(file);
 
@@ -36,6 +38,20 @@ describe('Segurança do frontend', () => {
     expect(html).not.toMatch(INLINE_STYLE);
     expect(html).not.toMatch(INLINE_SCRIPT);
     expect(html).not.toMatch(INLINE_STYLE_BLOCK);
+  });
+
+  it('exibe crédito e licença das imagens nos cards e no modal com fallback seguro', () => {
+    const script = readProjectFile('public/src/js/script.js');
+    const css = readProjectFile('public/src/css/style.css');
+
+    expect(script).toContain('dino.imageAuthor');
+    expect(script).toContain('dino.imageLicense');
+    expect(script).toContain('criarCreditoImagem(dino)');
+    expect(script).toContain('Crédito da imagem não informado.');
+    expect(script).toContain('credito.textContent');
+    expect(script).toContain('detalhes.appendChild(criarCreditoImagem(dino))');
+    expect(script).toContain('card.append(imagemContainer, credito');
+    expect(css).toContain('.dino-credito');
   });
 
   it('não usa fallbacks fixos para totais da interface', () => {

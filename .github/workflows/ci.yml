@@ -31,6 +31,9 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
+      - name: Validar contrato OpenAPI
+        run: npm run validate:openapi
+
       - name: Verificar sintaxe de todos os arquivos JS rastreados
         run: |
           git ls-files '*.js' | while IFS= read -r file; do

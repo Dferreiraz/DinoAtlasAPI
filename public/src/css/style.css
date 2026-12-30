@@ -453,6 +453,23 @@ Dino Cards
   transform: scale(1.05);
 }
 
+.dino-credito {
+  margin: 10px 20px 0;
+  color: var(--cor-texto-fraco);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.dino-credito--vazio {
+  font-style: italic;
+}
+
+.modal .dino-credito {
+  margin: -12px 0 20px;
+  text-align: center;
+}
+
 .dino-card__header,
 .dino-card__info,
 .dino-card__description,

@@ -2,9 +2,9 @@
 
 Todas as mudanças relevantes deste projeto são registradas neste arquivo.
 
-## [Não publicada] — Pós-2.5.0
+## [2.5.1] — Pós-2.5.0
 
-Mudanças incorporadas após a publicação da release `2.5.0`, sem nova versão ou tag. O campo `version` em `package.json` permanece `2.5.0` e o contrato HTTP da API não foi alterado.
+Mudanças incorporadas após a publicação da release `2.5.0`, consolidadas na versão `2.5.1`. O campo `version` em `package.json`, o contrato `docs/openapi.yaml`, o README e a documentação pública foram alinhados a `2.5.1`; o contrato HTTP dos 36 endpoints `GET` sob `/api`, `GET /health` e `/docs` foi preservado, e `/api/docs` continua retornando `404` de forma deliberada.
 
 ### PR #20 — `fix/audit-hardening-and-ci` (merge `fe3f5ed`, commit `7105b4b`)
 
@@ -39,6 +39,17 @@ Mudanças incorporadas após a publicação da release `2.5.0`, sem nova versão
 - README atualizado com badges de CI, versão `2.5.0`, Node.js `>=18.18.0`, testes e cobertura; contagens pós-PR #21 (46 formações, 8 clados, 979 testes, 38 suítes e 36 endpoints `GET`), seção de screenshots, seção de OpenAPI, instruções de testes/CI e links para a documentação complementar.
 - Criado `docs/openapi.yaml` em OpenAPI `3.0.3` cobrindo os 36 endpoints `GET` sob `/api` e `GET /health`, com parâmetros, allowlist de filtros, paginação, ordenação, schemas das entidades e dos 28 campos persistidos de dinossauros, envelopes de resposta, erros `400`/`404`/`429`/`500` e cabeçalhos `X-Request-Id`, `RateLimit-*` e `Retry-After`.
 - Nenhuma alteração de lógica de negócio, rotas existentes, middlewares ou arquivos de `server/database/`; `/api/docs` permanece deliberadamente inexistente (`404`).
+
+### Polimento pós-2.5.1 — `feat/post-v2.5.1-polish`
+
+#### Documentação, Swagger UI e experiência
+
+- Swagger UI auto-hospedada em `/swagger` (alias `/swagger/`), fora de `/api` e sem consumir o rate limiter, com HTML próprio, script externo `/swagger/swagger-init.js`, assets locais de `swagger-ui-dist` (sem CDN) e contrato bruto em `/swagger/openapi.yaml`; `validatorUrl: null` e nenhum `<script>`, `<style>` ou handler inline, preservando a CSP global sem `'unsafe-inline'`.
+- `docs/openapi.yaml` ampliado com exemplos representativos nas respostas de sucesso e erro, resposta `413` (`PayloadTooLarge`) com `X-Request-Id` e nota explícita de que métodos não suportados retornam `404` (não `405`), sem alterar o comportamento HTTP.
+- Frontend passa a exibir `imageAuthor` e `imageLicense` nos cards e no modal, com texto seguro via `textContent` e fallback para valores nulos/vazios.
+- Alinhamento de versão para `2.5.1` em `package.json`, `package-lock.json`, `docs/openapi.yaml`, `README.md`, `CHANGELOG.md` e página `/docs`.
+- Dependências de produção e desenvolvimento atualizadas apenas em patches/minors seguros (`express`, `express-rate-limit`, `helmet`, `nodemon`, `supertest`), com `engines.node` em `>=20.0.0` e `swagger-ui-dist` adicionado para auto-hospedar a Swagger UI.
+- Novo script `npm run validate:openapi` (YAML, `$refs`, `operationId`s únicos e aderência básica às 36 rotas `/api` + `/health`), executado no workflow de CI.
 
 ## [2.5.0] — Publicada
 

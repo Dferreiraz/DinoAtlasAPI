@@ -9,10 +9,10 @@
   <a href="https://github.com/Dferreiraz/DinoAtlasAPI/actions/workflows/ci.yml">
     <img src="https://github.com/Dferreiraz/DinoAtlasAPI/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI">
   </a>
-  <img src="https://img.shields.io/badge/Version-2.5.0-blue" alt="Version 2.5.0">
-  <img src="https://img.shields.io/badge/Node.js-%3E%3D18.18.0-green" alt="Node.js >=18.18.0">
+  <img src="https://img.shields.io/badge/Version-2.5.1-blue" alt="Version 2.5.1">
+  <img src="https://img.shields.io/badge/Node.js-%3E%3D20.0.0-green" alt="Node.js >=20.0.0">
   <img src="https://img.shields.io/badge/Express-4.x-black" alt="Express">
-  <img src="https://img.shields.io/badge/Testes-979%20passando-brightgreen" alt="979 testes">
+  <img src="https://img.shields.io/badge/Testes-999%20passando-brightgreen" alt="999 testes">
   <img src="https://img.shields.io/badge/Cobertura-~99.6%25-brightgreen" alt="Cobertura ~99.6%">
   <img src="https://img.shields.io/badge/OpenAPI-3.0.3-6BA539" alt="OpenAPI 3.0.3">
   <img src="https://img.shields.io/badge/Status-Em%20desenvolvimento-orange" alt="Status">
@@ -49,7 +49,7 @@ Atualmente, os dados são armazenados em arquivos **JSON**, permitindo uma estru
 
 A base de dados conta atualmente com **100 dinossauros cadastrados, todos com imagens associadas**, **100 descobertas**, **100 registros de mídia**, **46 formações geológicas**, **8 clados**, **25 famílias taxonômicas** (16 nomes únicos e 9 IDs legados preservados por compatibilidade), **17 países**, **7 continentes** e **13 museus**.
 
-A API expõe **36 endpoints `GET`** sob `/api` (além do health check operacional `GET /health`), documentados na página pública `/docs` e no contrato [`docs/openapi.yaml`](docs/openapi.yaml). A suíte possui **38 suítes e 979 testes**, com cobertura de aproximadamente **99,6%**.
+A API expõe **36 endpoints `GET`** sob `/api` (além do health check operacional `GET /health`), documentados na página pública `/docs`, na Swagger UI auto-hospedada `/swagger` e no contrato [`docs/openapi.yaml`](docs/openapi.yaml). A suíte possui **39 suítes e 999 testes**, com cobertura de aproximadamente **99,6%**.
 
 ### 🎯 Objetivos do projeto
 
@@ -122,9 +122,9 @@ A DinoAtlas foi criada com os seguintes objetivos:
 
 A DinoAtlas API está disponível para consulta online.
 
-A release **2.5.0** foi publicada no GitHub em **11/11/2026** e está identificada pela tag `2.5.0`.
+A versão atual do código é **2.5.1**, identificada pela tag `2.5.1`.
 
-> A publicação da release no GitHub não comprova que a instância em produção no Render execute exatamente o commit identificado pela tag `2.5.0`. Publicação no GitHub e deploy da API são etapas distintas.
+> A publicação de uma release no GitHub não comprova que a instância em produção no Render execute exatamente o commit identificado pela tag. Publicação no GitHub e deploy da API são etapas distintas.
 
 **URL Base:**
 
@@ -140,13 +140,13 @@ https://dinoapi-swg8.onrender.com
 
 A documentação apresenta os endpoints disponíveis, parâmetros, filtros e informações relacionadas aos recursos da API.
 
-Para consultar o código-fonte e o histórico de versões, acesse a [release 2.5.0 no GitHub](https://github.com/Dferreiraz/DinoAtlasAPI/releases/tag/2.5.0).
+Para consultar o código-fonte e o histórico de versões, acesse as [releases no GitHub](https://github.com/Dferreiraz/DinoAtlasAPI/releases).
 
 ---
 
 ## 📘 OpenAPI 3.0.3
 
-O contrato OpenAPI da API está versionado em [`docs/openapi.yaml`](./docs/openapi.yaml), na versão **OpenAPI 3.0.3**, correspondente à versão **2.5.0** do projeto.
+O contrato OpenAPI da API está versionado em [`docs/openapi.yaml`](./docs/openapi.yaml), na versão **OpenAPI 3.0.3**, correspondente à versão **2.5.1** do projeto.
 
 A especificação cobre:
 
@@ -154,10 +154,12 @@ A especificação cobre:
 - parâmetros de rota, paginação, busca, ordenação e a allowlist completa de filtros de `/api/dinosaurs`;
 - schemas das entidades reais da base, incluindo os **28 campos persistidos dos dinossauros** e os quatro campos de imagem injetados na resposta;
 - envelopes `success`/`data`/`meta` e metadados de paginação, contagem e relações;
-- respostas de erro `400`, `404`, `429`, `500` e os cabeçalhos `X-Request-Id`, `RateLimit-Policy`, `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` e `Retry-After`;
+- exemplos representativos nas respostas de sucesso e de erro;
+- respostas de erro `400`, `404`, `413`, `429`, `500` e os cabeçalhos `X-Request-Id`, `RateLimit-Policy`, `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` e `Retry-After`;
+- nota explícita de que métodos HTTP não suportados retornam `404` (não `405`);
 - servidores público e local, sem autenticação.
 
-O arquivo pode ser importado em Swagger Editor, Redoc, Postman ou Insomnia. Ele é um contrato estático: a rota `/api/docs` continua **inexistente (`404`) de forma deliberada**, e a documentação navegável é servida em `/docs`.
+O arquivo pode ser importado em Swagger Editor, Redoc, Postman ou Insomnia, e também é servido diretamente em `/swagger/openapi.yaml`. A Swagger UI auto-hospedada fica em `/swagger` (alias `/swagger/`), com assets locais sem CDN e fora do rate limiter de `/api`. `GET /docs` e `/docs/` continuam servindo a documentação HTML pública. A rota `/api/docs` permanece **inexistente (`404`) de forma deliberada**.
 
 ---
 
@@ -207,7 +209,7 @@ O desenvolvimento da DinoAtlas é dividido em versões, permitindo que a API evo
 
 ### ✅ V2.5 — Consolidação
 
-**Release 2.5.0 publicada e tagueada no GitHub.**
+**Versão atual do código: 2.5.1.**
 
 - Reorganização interna da arquitetura
 - Validação mais rigorosa de IDs, paginação, filtros, busca e ordenação
@@ -277,14 +279,15 @@ http://localhost:3000
 A suíte completa utiliza Jest e cobre testes unitários, de integração, de rotas e de integridade dos dados:
 
 ```bash
-npm test -- --runInBand        # 38 suítes, 979 testes
+npm test -- --runInBand        # 39 suítes, 999 testes
 npm run test:coverage -- --runInBand
 ```
 
-A cobertura atual é de aproximadamente **99,6%** (99,65% de statements, 92,08% de branches, 100% de functions e 99,63% de lines), com thresholds globais configurados no `jest.config.js`.
+A cobertura atual é de aproximadamente **99,6%** (99,65% de statements, 92,11% de branches, 100% de functions e 99,64% de lines), com thresholds globais configurados no `jest.config.js`.
 
 O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) roda em `push` para `main` e em `pull_request` e executa:
 
+- validação do contrato OpenAPI (`npm run validate:openapi`);
 - verificação de sintaxe dos arquivos JS rastreados;
 - suíte completa em Node.js `20.x` e `22.x`;
 - `npm audit --omit=dev`;
@@ -375,7 +378,7 @@ A documentação complementar fica em [`docs/`](./docs):
 Antes de começar, você precisará ter instalado em sua máquina:
 
 - [Git](https://git-scm.com/)
-- [Node.js](https://nodejs.org/) **>= 18.18.0** (conforme `engines.node` do `package.json`)
+- [Node.js](https://nodejs.org/) **>= 20.0.0** (conforme `engines.node` do `package.json`)
 - [Visual Studio Code](https://code.visualstudio.com/)
 
 ---
@@ -417,7 +420,11 @@ DinoAtlas API
 │   ├── screenshots/       # Capturas de /docs e de resposta real da API
 │   └── ...                # Endpoints, filtros, respostas, banco e integridade
 │
-├── public/                # Arquivos estáticos e front-end
+├── public/                # Arquivos estáticos, front-end e HTML da Swagger UI
+│   └── swagger/           # Página e inicialização local da Swagger UI
+│
+├── scripts/
+│   └── validate-openapi.js # Validação do contrato OpenAPI (npm run validate:openapi)
 │
 ├── server/
 │   ├── controllers/       # Lógica de processamento e respostas
