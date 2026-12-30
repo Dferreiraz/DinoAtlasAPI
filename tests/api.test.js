@@ -1,15 +1,15 @@
 const request = require('supertest');
 const app = require('../server/app');
 
-describe('DinoAtlas API 2.5.0 - Testes de Regressão e Qualidade', () => {
+describe('DinoAtlas API 2.5.1 - Testes de Regressão e Qualidade', () => {
   
   describe('Endpoints Globais', () => {
-    it('GET /api/status - Deve retornar online e versão 2.5.0', async () => {
+    it('GET /api/status - Deve retornar online e versão 2.5.1', async () => {
       const res = await request(app).get('/api/status');
       expect(res.statusCode).toEqual(200);
       expect(res.body.success).toBe(true);
       expect(res.body.data.status).toBe('online');
-      expect(res.body.data.version).toBe('2.5.0');
+      expect(res.body.data.version).toBe('2.5.1');
     });
 
     it('GET /rota-inexistente - Deve retornar erro 404 padronizado', async () => {

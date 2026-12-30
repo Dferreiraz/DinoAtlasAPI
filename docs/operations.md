@@ -9,9 +9,9 @@ implementado no repositório — nenhum provedor, segredo ou configuração exte
 
 | Item | Valor |
 | ---- | ----- |
-| Runtime | Node.js `>=18.18.0` (`engines.node` em `package.json`) |
+| Runtime | Node.js `>=20.0.0` (`engines.node` em `package.json`) |
 | Porta | `PORT` (padrão `3000`) |
-| Dependências de produção | `express`, `cors`, `helmet`, `express-rate-limit` |
+| Dependências de produção | `express`, `cors`, `helmet`, `express-rate-limit`, `swagger-ui-dist` |
 | Dependências externas | Nenhuma (sem banco externo, sem Redis, sem chaves de API) |
 
 Para iniciar:
@@ -39,7 +39,7 @@ O endpoint `GET /health` retorna `200` com:
   "success": true,
   "data": {
     "status": "ok",
-    "version": "2.5.0",
+    "version": "2.5.1",
     "uptime": 12.34,
     "timestamp": "2026-01-01T00:00:00.000Z"
   }
@@ -161,7 +161,10 @@ desse comportamento.
 - `X-Request-Id` é gerado ou reaproveitado para correlação de logs.
 
 O frontend foi reescrito sem `innerHTML`, sem handlers inline e sem estilos
-inline, de modo que a CSP não precisa de `'unsafe-inline'`.
+inline, de modo que a CSP não precisa de `'unsafe-inline'`. A Swagger UI é
+servida localmente em `/swagger` (com alias `/swagger/`), carrega os assets de
+`swagger-ui-dist` e o contrato bruto em `/swagger/openapi.yaml`, sem CDN e fora
+do rate limiter de `/api`.
 
 ## Cache dos JSONs
 
@@ -183,6 +186,7 @@ npm run test:unit      # testes unitários
 npm run test:integration
 npm run test:data      # integridade dos JSONs
 npm run test:coverage  # cobertura
+npm run validate:openapi # valida YAML, $refs, operationIds e aderência básica
 npm audit --omit=dev   # vulnerabilidades de produção
 git diff --check       # espaços em branco e conflitos
 ```
@@ -190,9 +194,10 @@ git diff --check       # espaços em branco e conflitos
 ## CI e Deploy
 
 O repositório inclui o workflow `.github/workflows/ci.yml`, executado em `push`
-para `main` e em `pull_request`. Ele verifica a sintaxe dos arquivos JavaScript,
-executa a suíte completa em Node `20.x` e `22.x`, roda `npm audit --omit=dev`,
-aplica os thresholds de cobertura e publica o artefato `coverage/`.
+para `main` e em `pull_request`. Ele valida o contrato OpenAPI com
+`npm run validate:openapi`, verifica a sintaxe dos arquivos JavaScript, executa
+a suíte completa em Node `20.x` e `22.x`, roda `npm audit --omit=dev`, aplica os
+thresholds de cobertura e publica o artefato `coverage/`.
 
 O repositório ainda não inclui `render.yaml` nem `Dockerfile`. A URL pública
 citada no README é apenas informativa. Qualquer automação de deploy deve ser

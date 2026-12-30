@@ -1,10 +1,10 @@
 {
   "name": "dinoatlas",
-  "version": "2.5.0",
+  "version": "2.5.1",
   "description": "Uma API REST pública e gratuita para dados estruturados sobre dinossauros e informações paleontológicas relacionadas.",
   "main": "server.js",
   "engines": {
-    "node": ">=18.18.0"
+    "node": ">=20.0.0"
   },
   "scripts": {
     "start": "node server.js",
@@ -13,7 +13,8 @@
     "test:unit": "jest tests/unit",
     "test:integration": "jest tests/integration",
     "test:data": "jest tests/data",
-    "test:coverage": "jest --coverage"
+    "test:coverage": "jest --coverage",
+    "validate:openapi": "node scripts/validate-openapi.js"
   },
   "keywords": [
     "api",
@@ -29,14 +30,16 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "dependencies": {
     "cors": "^2.8.6",
-    "express": "^4.21.2",
-    "express-rate-limit": "^8.7.1",
-    "helmet": "^8.3.0"
+    "express": "^4.22.3",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^8.3.1",
+    "swagger-ui-dist": "^5.30.2"
   },
   "devDependencies": {
     "jest": "^30.5.2",
-    "nodemon": "^3.1.9",
-    "supertest": "^7.3.1"
+    "js-yaml": "^4.1.1",
+    "nodemon": "^3.1.15",
+    "supertest": "^7.3.2"
   },
   "overrides": {
     "proxy-addr": "2.0.8",

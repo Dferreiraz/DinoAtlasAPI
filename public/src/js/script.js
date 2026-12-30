@@ -195,6 +195,8 @@ function renderizarDinossauros(dinossauros) {
     imagemContainer.classList.add("dino-card__imagem");
     imagemContainer.appendChild(criarImagem(dino.imagem, dino.name));
 
+    const credito = criarCreditoImagem(dino);
+
     const cabecalho = document.createElement("header");
     cabecalho.classList.add("dino-card__header");
     cabecalho.appendChild(criarTexto("h3", dino.name));
@@ -213,7 +215,7 @@ function renderizarDinossauros(dinossauros) {
     const status = criarTexto("span", dino.status);
     status.classList.add("dino-card__status");
 
-    card.append(imagemContainer, cabecalho, info, descricao, status);
+    card.append(imagemContainer, credito, cabecalho, info, descricao, status);
     lista.appendChild(card);
   });
 }
@@ -245,6 +247,7 @@ function abrirModal(dino) {
   imagemContainer.classList.add("modal__imagem");
   imagemContainer.appendChild(criarImagem(dino.imagem, dino.name));
   detalhes.appendChild(imagemContainer);
+  detalhes.appendChild(criarCreditoImagem(dino));
 
   detalhes.appendChild(criarTexto("h2", dino.name));
 
@@ -334,6 +337,29 @@ function criarLista(itens) {
   });
 
   return lista;
+}
+
+function normalizarCredito(valor) {
+  return typeof valor === "string" && valor.trim() ? valor.trim() : null;
+}
+
+function criarCreditoImagem(dino) {
+  const autor = normalizarCredito(dino && dino.imageAuthor);
+  const licenca = normalizarCredito(dino && dino.imageLicense);
+  const credito = document.createElement("p");
+  credito.classList.add("dino-credito");
+
+  if (!autor && !licenca) {
+    credito.classList.add("dino-credito--vazio");
+    credito.textContent = "Crédito da imagem não informado.";
+    return credito;
+  }
+
+  const partes = [];
+  partes.push(autor ? `Imagem: ${autor}` : "Imagem: autor não informado");
+  partes.push(licenca || "licença não informada");
+  credito.textContent = partes.join(" · ");
+  return credito;
 }
 
 function criarImagem(origem, textoAlternativo) {

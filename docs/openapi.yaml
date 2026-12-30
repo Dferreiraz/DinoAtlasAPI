@@ -1,13 +1,14 @@
 openapi: 3.0.3
 info:
   title: DinoAtlas API
-  version: 2.5.0
+  version: 2.5.1
   description: |
     API REST pública e somente leitura para dados paleontológicos da DinoAtlas.
 
     Contrato documentado: **36 endpoints `GET` sob `/api`** e o endpoint
     operacional `GET /health`. A rota `/api/docs` não existe e responde `404`
-    deliberadamente; a documentação HTML é servida em `/docs`.
+    deliberadamente; a documentação HTML é servida em `/docs`, a interface
+    interativa em `/swagger` e o contrato bruto em `/swagger/openapi.yaml`.
 
     Regras gerais:
 
@@ -28,6 +29,11 @@ info:
     - Cabeçalhos de resposta relevantes: `X-Request-Id`, `RateLimit-Policy`,
       `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` e, em `429`,
       `Retry-After`.
+    - Requisições com corpo JSON ou URL-encoded acima de `100kb` retornam `413`
+      (`PayloadTooLarge`), com `X-Request-Id`, antes da validação de rota.
+    - Métodos HTTP não suportados em rotas existentes (por exemplo, `POST`
+      sobre um recurso somente leitura) retornam `404` com a mensagem pública
+      `Rota não encontrada.`, e não `405`.
     - Não há autenticação, API Key ou cadastro para consumo público.
   contact:
     name: Davi Ferreira
@@ -90,6 +96,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/HealthOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
 
   /api:
     get:
@@ -100,6 +108,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/ApiInfoOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -114,6 +124,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/ApiStatusOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -132,6 +144,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/StatisticsOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -196,6 +210,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/DinosaurListOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '400':
           $ref: '#/components/responses/BadRequest'
         '429':
@@ -217,6 +233,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/DinosaurRandomOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '400':
           $ref: '#/components/responses/BadRequest'
         '429':
@@ -238,6 +256,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/DinosaurNameSearchOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -258,6 +278,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/DinosaurImagesOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -278,6 +300,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/DinosaurOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -296,6 +320,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/ImageListOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -310,6 +336,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/PeriodListOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -325,6 +353,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/PeriodOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -343,6 +373,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/EpochListOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -358,6 +390,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/EpochOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -376,6 +410,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/FormationListOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -395,6 +431,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/FormationDinosaursOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -414,6 +452,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/FormationOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -432,6 +472,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/ContinentListOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -451,6 +493,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/ContinentDinosaursOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -470,6 +514,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/ContinentOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -488,6 +534,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/CountryListOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -507,6 +555,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/CountryDinosaursOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -526,6 +576,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/CountryOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -544,6 +596,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/HabitatListOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -559,6 +613,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/HabitatOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -577,6 +633,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/DietListOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -592,6 +650,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/DietOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -613,6 +673,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/FamilyListOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -628,6 +690,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/FamilyOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -646,6 +710,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/CladeListOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -661,6 +727,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/CladeOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -679,6 +747,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/ClassificationListOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -694,6 +764,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/ClassificationOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -712,6 +784,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/DiscoveryListOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -727,6 +801,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/DiscoveryOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -745,6 +821,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/MuseumListOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -760,6 +838,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/MuseumOk'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -1164,7 +1244,7 @@ components:
             success: true
             data:
               status: ok
-              version: "2.5.0"
+              version: "2.5.1"
               uptime: 12.34
               timestamp: "2026-12-26T12:00:00.000Z"
     ApiInfoOk:
@@ -1183,7 +1263,7 @@ components:
             success: true
             data:
               name: DinoAtlas API
-              version: "2.5.0"
+              version: "2.5.1"
               description: Uma API REST pública para dados estruturados sobre dinossauros e informações paleontológicas relacionadas.
               status: Online
               totalDinosaurs: 100
@@ -1207,7 +1287,7 @@ components:
             success: true
             data:
               status: online
-              version: "2.5.0"
+              version: "2.5.1"
               timestamp: "2026-12-26T12:00:00.000Z"
               uptime: 12.34
     StatisticsOk:
@@ -1248,6 +1328,54 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/DinosaurListResponse'
+          example:
+            success: true
+            data:
+              - id: 1
+                name: Tyrannosaurus Rex
+                scientificName: Tyrannosaurus rex
+                meaning: Lagarto Tirano
+                classificationId: 1
+                cladeId: 1
+                familyId: 1
+                periodId: 3
+                epochId: 1
+                dietId: 1
+                habitatId: 1
+                formationId:
+                  - 1
+                continentId: 1
+                countryId:
+                  - 1
+                discoveryId: 1
+                museumId: 1
+                imageId: 1
+                length: 12.3
+                height: 4
+                weight: 8400
+                estimatedSpeed: 27
+                species: T. rex
+                genus: Tyrannosaurus
+                status: Válido
+                description: Um dos maiores predadores terrestres de todos os tempos, conhecido pela sua mordida esmagadora e dentes do tamanho de bananas.
+                characteristics:
+                  - Visão binocular avançada
+                  - Mandíbula extremamente poderosa
+                  - Pernas robustas e cauda longa para equilíbrio
+                curiosities:
+                  - Sua mordida podia exercer uma força de mais de 35.000 Newtons, capaz de esmagar ossos.
+                sources:
+                  - American Museum of Natural History
+                  - Paleobiology Database
+                imagem: https://res.cloudinary.com/ckntndjo/image/upload/v1790730807/trex.jpg
+                thumbnail: https://res.cloudinary.com/ckntndjo/image/upload/c_fill,w_400,h_300,f_auto,q_auto/trex.jpg
+                imageAuthor: APK
+                imageLicense: Creative Commons Attribution 4.0
+            meta:
+              page: 1
+              limit: 10
+              total: 100
+              totalPages: 10
     DinosaurRandomOk:
       description: Um dinossauro (`limit=1`) ou uma lista aleatória (`limit>1`), sempre com `meta.count`.
       headers:
@@ -1260,6 +1388,51 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/DinosaurRandomResponse'
+          example:
+            success: true
+            data:
+              id: 1
+              name: Tyrannosaurus Rex
+              scientificName: Tyrannosaurus rex
+              meaning: Lagarto Tirano
+              classificationId: 1
+              cladeId: 1
+              familyId: 1
+              periodId: 3
+              epochId: 1
+              dietId: 1
+              habitatId: 1
+              formationId:
+                - 1
+              continentId: 1
+              countryId:
+                - 1
+              discoveryId: 1
+              museumId: 1
+              imageId: 1
+              length: 12.3
+              height: 4
+              weight: 8400
+              estimatedSpeed: 27
+              species: T. rex
+              genus: Tyrannosaurus
+              status: Válido
+              description: Um dos maiores predadores terrestres de todos os tempos, conhecido pela sua mordida esmagadora e dentes do tamanho de bananas.
+              characteristics:
+                - Visão binocular avançada
+                - Mandíbula extremamente poderosa
+                - Pernas robustas e cauda longa para equilíbrio
+              curiosities:
+                - Sua mordida podia exercer uma força de mais de 35.000 Newtons, capaz de esmagar ossos.
+              sources:
+                - American Museum of Natural History
+                - Paleobiology Database
+              imagem: https://res.cloudinary.com/ckntndjo/image/upload/v1790730807/trex.jpg
+              thumbnail: https://res.cloudinary.com/ckntndjo/image/upload/c_fill,w_400,h_300,f_auto,q_auto/trex.jpg
+              imageAuthor: APK
+              imageLicense: Creative Commons Attribution 4.0
+            meta:
+              count: 1
     DinosaurNameSearchOk:
       description: Dinossauros cujo nome contém o termo informado, com dados de imagem injetados.
       headers:
@@ -1272,6 +1445,49 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/DinosaurNameSearchResponse'
+          example:
+            success: true
+            data:
+              - id: 1
+                name: Tyrannosaurus Rex
+                scientificName: Tyrannosaurus rex
+                meaning: Lagarto Tirano
+                classificationId: 1
+                cladeId: 1
+                familyId: 1
+                periodId: 3
+                epochId: 1
+                dietId: 1
+                habitatId: 1
+                formationId:
+                  - 1
+                continentId: 1
+                countryId:
+                  - 1
+                discoveryId: 1
+                museumId: 1
+                imageId: 1
+                length: 12.3
+                height: 4
+                weight: 8400
+                estimatedSpeed: 27
+                species: T. rex
+                genus: Tyrannosaurus
+                status: Válido
+                description: Um dos maiores predadores terrestres de todos os tempos, conhecido pela sua mordida esmagadora e dentes do tamanho de bananas.
+                characteristics:
+                  - Visão binocular avançada
+                  - Mandíbula extremamente poderosa
+                  - Pernas robustas e cauda longa para equilíbrio
+                curiosities:
+                  - Sua mordida podia exercer uma força de mais de 35.000 Newtons, capaz de esmagar ossos.
+                sources:
+                  - American Museum of Natural History
+                  - Paleobiology Database
+                imagem: https://res.cloudinary.com/ckntndjo/image/upload/v1790730807/trex.jpg
+                thumbnail: https://res.cloudinary.com/ckntndjo/image/upload/c_fill,w_400,h_300,f_auto,q_auto/trex.jpg
+                imageAuthor: APK
+                imageLicense: Creative Commons Attribution 4.0
     DinosaurImagesOk:
       description: Registros de mídia associados ao dinossauro.
       headers:
@@ -1284,6 +1500,20 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/DinosaurImagesResponse'
+          example:
+            success: true
+            data:
+              - id: 1
+                dinosaurId: 1
+                thumbnail: https://res.cloudinary.com/ckntndjo/image/upload/c_fill,w_400,h_300,f_auto,q_auto/trex.jpg
+                image: https://res.cloudinary.com/ckntndjo/image/upload/v1790730807/trex.jpg
+                author: APK
+                license: Creative Commons Attribution 4.0
+                modified: true
+                modification: Background removed and replaced white background
+            meta:
+              dinosaurId: 1
+              total: 1
     DinosaurOk:
       description: Dinossauro específico com dados de imagem injetados.
       headers:
@@ -1296,6 +1526,49 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/DinosaurResponse'
+          example:
+            success: true
+            data:
+              id: 1
+              name: Tyrannosaurus Rex
+              scientificName: Tyrannosaurus rex
+              meaning: Lagarto Tirano
+              classificationId: 1
+              cladeId: 1
+              familyId: 1
+              periodId: 3
+              epochId: 1
+              dietId: 1
+              habitatId: 1
+              formationId:
+                - 1
+              continentId: 1
+              countryId:
+                - 1
+              discoveryId: 1
+              museumId: 1
+              imageId: 1
+              length: 12.3
+              height: 4
+              weight: 8400
+              estimatedSpeed: 27
+              species: T. rex
+              genus: Tyrannosaurus
+              status: Válido
+              description: Um dos maiores predadores terrestres de todos os tempos, conhecido pela sua mordida esmagadora e dentes do tamanho de bananas.
+              characteristics:
+                - Visão binocular avançada
+                - Mandíbula extremamente poderosa
+                - Pernas robustas e cauda longa para equilíbrio
+              curiosities:
+                - Sua mordida podia exercer uma força de mais de 35.000 Newtons, capaz de esmagar ossos.
+              sources:
+                - American Museum of Natural History
+                - Paleobiology Database
+              imagem: https://res.cloudinary.com/ckntndjo/image/upload/v1790730807/trex.jpg
+              thumbnail: https://res.cloudinary.com/ckntndjo/image/upload/c_fill,w_400,h_300,f_auto,q_auto/trex.jpg
+              imageAuthor: APK
+              imageLicense: Creative Commons Attribution 4.0
     ImageListOk:
       description: Lista completa de registros de mídia.
       headers:
@@ -1308,6 +1581,19 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ImageListResponse'
+          example:
+            success: true
+            data:
+              - id: 1
+                dinosaurId: 1
+                thumbnail: https://res.cloudinary.com/ckntndjo/image/upload/c_fill,w_400,h_300,f_auto,q_auto/trex.jpg
+                image: https://res.cloudinary.com/ckntndjo/image/upload/v1790730807/trex.jpg
+                author: APK
+                license: Creative Commons Attribution 4.0
+                modified: true
+                modification: Background removed and replaced white background
+            meta:
+              total: 100
     PeriodListOk:
       description: Lista completa de períodos geológicos.
       headers:
@@ -1320,6 +1606,14 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/PeriodListResponse'
+          example:
+            success: true
+            data:
+              - id: 1
+                name: Triássico
+                startMillionYears: 251.9
+                endMillionYears: 201.3
+                description: O período inicial da Era Mesozoica, marcado pelo surgimento dos primeiros dinossauros após a extinção do Permiano.
     PeriodOk:
       description: Período geológico encontrado.
       headers:
@@ -1332,6 +1626,14 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/PeriodResponse'
+          example:
+            success: true
+            data:
+              id: 1
+              name: Triássico
+              startMillionYears: 251.9
+              endMillionYears: 201.3
+              description: O período inicial da Era Mesozoica, marcado pelo surgimento dos primeiros dinossauros após a extinção do Permiano.
     EpochListOk:
       description: Lista completa de épocas geológicas.
       headers:
@@ -1344,6 +1646,13 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/EpochListResponse'
+          example:
+            success: true
+            data:
+              - id: 1
+                name: Cretáceo Superior
+                periodId: 3
+                description: Época final dos dinossauros, apresentando os predadores terrestres mais massivos.
     EpochOk:
       description: Época geológica encontrada.
       headers:
@@ -1356,6 +1665,13 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/EpochResponse'
+          example:
+            success: true
+            data:
+              id: 1
+              name: Cretáceo Superior
+              periodId: 3
+              description: Época final dos dinossauros, apresentando os predadores terrestres mais massivos.
     FormationListOk:
       description: Lista completa de formações geológicas.
       headers:
@@ -1368,6 +1684,14 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/FormationListResponse'
+          example:
+            success: true
+            data:
+              - id: 1
+                name: Formação Hell Creek
+                countryId: 1
+                periodId: 3
+                description: Uma das formações mais famosas do Cretáceo Superior, preservando o ecossistema final dos dinossauros não-avianos na América do Norte.
     FormationDinosaursOk:
       description: Dinossauros encontrados na formação, com `meta.message` e `meta.count`.
       headers:
@@ -1380,6 +1704,48 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/FormationDinosaursResponse'
+          example:
+            success: true
+            data:
+              - id: 1
+                name: Tyrannosaurus Rex
+                scientificName: Tyrannosaurus rex
+                meaning: Lagarto Tirano
+                classificationId: 1
+                cladeId: 1
+                familyId: 1
+                periodId: 3
+                epochId: 1
+                dietId: 1
+                habitatId: 1
+                formationId:
+                  - 1
+                continentId: 1
+                countryId:
+                  - 1
+                discoveryId: 1
+                museumId: 1
+                imageId: 1
+                length: 12.3
+                height: 4
+                weight: 8400
+                estimatedSpeed: 27
+                species: T. rex
+                genus: Tyrannosaurus
+                status: Válido
+                description: Um dos maiores predadores terrestres de todos os tempos, conhecido pela sua mordida esmagadora e dentes do tamanho de bananas.
+                characteristics:
+                  - Visão binocular avançada
+                  - Mandíbula extremamente poderosa
+                  - Pernas robustas e cauda longa para equilíbrio
+                curiosities:
+                  - Sua mordida podia exercer uma força de mais de 35.000 Newtons, capaz de esmagar ossos.
+                sources:
+                  - American Museum of Natural History
+                  - Paleobiology Database
+            meta:
+              message: 'Dinossauros encontrados na forma??o: Formação Hell Creek'
+              count: 1
     FormationOk:
       description: Formação geológica encontrada.
       headers:
@@ -1392,6 +1758,14 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/FormationResponse'
+          example:
+            success: true
+            data:
+              id: 1
+              name: Formação Hell Creek
+              countryId: 1
+              periodId: 3
+              description: Uma das formações mais famosas do Cretáceo Superior, preservando o ecossistema final dos dinossauros não-avianos na América do Norte.
     ContinentListOk:
       description: Lista completa de continentes.
       headers:
@@ -1404,6 +1778,13 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ContinentListResponse'
+          example:
+            success: true
+            data:
+              - id: 1
+                name: América do Norte
+                code: NA
+                description: Lar de alguns dos dinossauros mais icônicos, como T. rex e Triceratops, predominando formações do Cretáceo Superior no oeste dos EUA e Canadá.
     ContinentDinosaursOk:
       description: Dinossauros associados ao continente, com `meta.message` e `meta.count`.
       headers:
@@ -1416,6 +1797,48 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ContinentDinosaursResponse'
+          example:
+            success: true
+            data:
+              - id: 1
+                name: Tyrannosaurus Rex
+                scientificName: Tyrannosaurus rex
+                meaning: Lagarto Tirano
+                classificationId: 1
+                cladeId: 1
+                familyId: 1
+                periodId: 3
+                epochId: 1
+                dietId: 1
+                habitatId: 1
+                formationId:
+                  - 1
+                continentId: 1
+                countryId:
+                  - 1
+                discoveryId: 1
+                museumId: 1
+                imageId: 1
+                length: 12.3
+                height: 4
+                weight: 8400
+                estimatedSpeed: 27
+                species: T. rex
+                genus: Tyrannosaurus
+                status: Válido
+                description: Um dos maiores predadores terrestres de todos os tempos, conhecido pela sua mordida esmagadora e dentes do tamanho de bananas.
+                characteristics:
+                  - Visão binocular avançada
+                  - Mandíbula extremamente poderosa
+                  - Pernas robustas e cauda longa para equilíbrio
+                curiosities:
+                  - Sua mordida podia exercer uma força de mais de 35.000 Newtons, capaz de esmagar ossos.
+                sources:
+                  - American Museum of Natural History
+                  - Paleobiology Database
+            meta:
+              message: 'Dinossauros encontrados no continente: América do Norte'
+              count: 1
     ContinentOk:
       description: Continente encontrado.
       headers:
@@ -1428,6 +1851,13 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ContinentResponse'
+          example:
+            success: true
+            data:
+              id: 1
+              name: América do Norte
+              code: NA
+              description: Lar de alguns dos dinossauros mais icônicos, como T. rex e Triceratops, predominando formações do Cretáceo Superior no oeste dos EUA e Canadá.
     CountryListOk:
       description: Lista completa de países.
       headers:
@@ -1440,6 +1870,14 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/CountryListResponse'
+          example:
+            success: true
+            data:
+              - id: 1
+                name: Estados Unidos
+                continentId: 1
+                code: US
+                description: Principal local de descobertas no oeste americano, incluindo Montana, Wyoming e Utah.
     CountryDinosaursOk:
       description: Dinossauros associados ao país, com `meta.message` e `meta.count`.
       headers:
@@ -1452,6 +1890,48 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/CountryDinosaursResponse'
+          example:
+            success: true
+            data:
+              - id: 1
+                name: Tyrannosaurus Rex
+                scientificName: Tyrannosaurus rex
+                meaning: Lagarto Tirano
+                classificationId: 1
+                cladeId: 1
+                familyId: 1
+                periodId: 3
+                epochId: 1
+                dietId: 1
+                habitatId: 1
+                formationId:
+                  - 1
+                continentId: 1
+                countryId:
+                  - 1
+                discoveryId: 1
+                museumId: 1
+                imageId: 1
+                length: 12.3
+                height: 4
+                weight: 8400
+                estimatedSpeed: 27
+                species: T. rex
+                genus: Tyrannosaurus
+                status: Válido
+                description: Um dos maiores predadores terrestres de todos os tempos, conhecido pela sua mordida esmagadora e dentes do tamanho de bananas.
+                characteristics:
+                  - Visão binocular avançada
+                  - Mandíbula extremamente poderosa
+                  - Pernas robustas e cauda longa para equilíbrio
+                curiosities:
+                  - Sua mordida podia exercer uma força de mais de 35.000 Newtons, capaz de esmagar ossos.
+                sources:
+                  - American Museum of Natural History
+                  - Paleobiology Database
+            meta:
+              message: 'Dinossauros encontrados no pa?s: Estados Unidos'
+              count: 1
     CountryOk:
       description: País encontrado.
       headers:
@@ -1464,6 +1944,14 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/CountryResponse'
+          example:
+            success: true
+            data:
+              id: 1
+              name: Estados Unidos
+              continentId: 1
+              code: US
+              description: Principal local de descobertas no oeste americano, incluindo Montana, Wyoming e Utah.
     HabitatListOk:
       description: Lista completa de habitats.
       headers:
@@ -1476,6 +1964,12 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/HabitatListResponse'
+          example:
+            success: true
+            data:
+              - id: 1
+                name: Planícies de Inundação e Pântanos
+                description: Áreas ricas em vegetação e umidade, suportando imensas populações de herbívoros.
     HabitatOk:
       description: Habitat encontrado.
       headers:
@@ -1488,6 +1982,12 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/HabitatResponse'
+          example:
+            success: true
+            data:
+              id: 1
+              name: Planícies de Inundação e Pântanos
+              description: Áreas ricas em vegetação e umidade, suportando imensas populações de herbívoros.
     DietListOk:
       description: Lista completa de dietas.
       headers:
@@ -1500,6 +2000,12 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/DietListResponse'
+          example:
+            success: true
+            data:
+              - id: 1
+                name: Carnívoro
+                description: Alimentação baseada no consumo de outros animais.
     DietOk:
       description: Dieta encontrada.
       headers:
@@ -1512,6 +2018,12 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/DietResponse'
+          example:
+            success: true
+            data:
+              id: 1
+              name: Carnívoro
+              description: Alimentação baseada no consumo de outros animais.
     FamilyListOk:
       description: Lista completa de famílias taxonômicas, incluindo os IDs legados 2 a 10.
       headers:
@@ -1524,6 +2036,13 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/FamilyListResponse'
+          example:
+            success: true
+            data:
+              - id: 1
+                name: Tyrannosauridae
+                cladeId: 1
+                description: Predadores bípedes dominantes no Cretáceo Superior da América do Norte e Ásia.
     FamilyOk:
       description: Família encontrada.
       headers:
@@ -1536,6 +2055,13 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/FamilyResponse'
+          example:
+            success: true
+            data:
+              id: 1
+              name: Tyrannosauridae
+              cladeId: 1
+              description: Predadores bípedes dominantes no Cretáceo Superior da América do Norte e Ásia.
     CladeListOk:
       description: Lista completa de clados.
       headers:
@@ -1548,6 +2074,12 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/CladeListResponse'
+          example:
+            success: true
+            data:
+              - id: 1
+                name: Coelurosauria
+                description: Terópodes mais próximos das aves do que dos carnossauros.
     CladeOk:
       description: Clado encontrado.
       headers:
@@ -1560,6 +2092,12 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/CladeResponse'
+          example:
+            success: true
+            data:
+              id: 1
+              name: Coelurosauria
+              description: Terópodes mais próximos das aves do que dos carnossauros.
     ClassificationListOk:
       description: Lista completa de classificações.
       headers:
@@ -1572,6 +2110,12 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ClassificationListResponse'
+          example:
+            success: true
+            data:
+              - id: 1
+                name: Theropoda
+                description: Dinossauros bípedes, a maioria carnívoros. É a subordem que deu origem às aves.
     ClassificationOk:
       description: Classificação encontrada.
       headers:
@@ -1584,6 +2128,12 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ClassificationResponse'
+          example:
+            success: true
+            data:
+              id: 1
+              name: Theropoda
+              description: Dinossauros bípedes, a maioria carnívoros. É a subordem que deu origem às aves.
     DiscoveryListOk:
       description: Lista completa de descobertas.
       headers:
@@ -1596,6 +2146,16 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/DiscoveryListResponse'
+          example:
+            success: true
+            data:
+              - id: 1
+                dinosaurId: 1
+                museumId: 1
+                discoveredBy: Barnum Brown
+                year: 1902
+                location: Hell Creek, Montana, EUA
+                description: Descoberta do primeiro esqueleto parcial documentado de T. rex.
     DiscoveryOk:
       description: Descoberta encontrada.
       headers:
@@ -1608,6 +2168,16 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/DiscoveryResponse'
+          example:
+            success: true
+            data:
+              id: 1
+              dinosaurId: 1
+              museumId: 1
+              discoveredBy: Barnum Brown
+              year: 1902
+              location: Hell Creek, Montana, EUA
+              description: Descoberta do primeiro esqueleto parcial documentado de T. rex.
     MuseumListOk:
       description: Lista completa de museus.
       headers:
@@ -1620,6 +2190,14 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/MuseumListResponse'
+          example:
+            success: true
+            data:
+              - id: 1
+                name: Field Museum of Natural History
+                countryId: 1
+                city: Chicago
+                website: https://www.fieldmuseum.org
     MuseumOk:
       description: Museu encontrado.
       headers:
@@ -1632,6 +2210,14 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/MuseumResponse'
+          example:
+            success: true
+            data:
+              id: 1
+              name: Field Museum of Natural History
+              countryId: 1
+              city: Chicago
+              website: https://www.fieldmuseum.org
     BadRequest:
       description: Parâmetro inválido, repetido, fora da faixa ou em formato de array/objeto.
       headers:
@@ -1693,6 +2279,18 @@ components:
           example:
             success: false
             message: Erro interno do servidor.
+
+    PayloadTooLarge:
+      description: Corpo da requisi??o excede o limite de 100kb dos parsers JSON e URL-encoded.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            message: Payload muito grande.
 
   schemas:
     SuccessTrue:
@@ -1773,7 +2371,7 @@ components:
           enum: [ok]
         version:
           type: string
-          example: "2.5.0"
+          example: "2.5.1"
         uptime:
           type: number
           description: Tempo de atividade do processo em segundos.
@@ -1807,7 +2405,7 @@ components:
           example: DinoAtlas API
         version:
           type: string
-          example: "2.5.0"
+          example: "2.5.1"
         description:
           type: string
         status:
@@ -1847,7 +2445,7 @@ components:
           example: online
         version:
           type: string
-          example: "2.5.0"
+          example: "2.5.1"
         timestamp:
           type: string
           format: date-time

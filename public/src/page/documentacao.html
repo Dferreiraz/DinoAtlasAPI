@@ -120,7 +120,7 @@
         </div>
 
         <div class="doc-nota doc-nota--info">
-          <strong>Versão em execução.</strong> O campo <code>version</code> de <code>GET /api</code> reflete a instância consultada. Neste repositório o código corresponde à versão <strong>2.5.0</strong>, publicada em 11/11/2026 (release/tag <code>2.5.0</code>). Sempre confirme a versão na resposta de <code>GET /api</code>.
+          <strong>Versão em execução.</strong> O campo <code>version</code> de <code>GET /api</code> reflete a instância consultada. Neste repositório o código corresponde à versão <strong>2.5.1</strong> (release/tag <code>2.5.1</code>). Sempre confirme a versão na resposta de <code>GET /api</code>.
         </div>
 
         <p>Comece por <a href="#primeiros-passos">Primeiros passos</a> para fazer a primeira requisição ou consulte diretamente o <a href="#recursos-endpoints">inventário de recursos</a>.</p>
@@ -237,7 +237,7 @@ console.log(corpo.meta);</code></pre>
   "success": true,
   "data": {
     "name": "DinoAtlas API",
-    "version": "2.5.0",
+    "version": "2.5.1",
     "description": "Uma API REST pública para dados estruturados sobre dinossauros e informações paleontológicas relacionadas.",
     "status": "Online",
     "totalDinosaurs": 100,
@@ -298,6 +298,8 @@ console.log(corpo.meta);</code></pre>
               <tr><td><code>/</code></td><td>Página inicial do projeto.</td><td>Não</td></tr>
               <tr><td><code>/docs</code></td><td>Esta documentação.</td><td>Não</td></tr>
               <tr><td><code>/docs/</code></td><td>A mesma documentação, com barra final.</td><td>Não</td></tr>
+              <tr><td><code>/swagger</code></td><td>Swagger UI auto-hospedada (alias <code>/swagger/</code>), com assets locais.</td><td>Não</td></tr>
+              <tr><td><code>/swagger/openapi.yaml</code></td><td>Contrato OpenAPI bruto em YAML.</td><td>Não</td></tr>
               <tr><td><code>/src/page/documentacao.html</code></td><td>URL original da documentação, preservada por compatibilidade.</td><td>Não</td></tr>
               <tr><td><code>/health</code></td><td>Verificação operacional com status, versão e uptime.</td><td>Não</td></tr>
             </tbody>
@@ -484,7 +486,7 @@ console.log(corpo.meta);</code></pre>
               <tr><td>Limite</td><td>100 requisições</td></tr>
               <tr><td>Janela</td><td>15 minutos (900 segundos)</td></tr>
               <tr><td>Identificação</td><td>IP do cliente encaminhado pela infraestrutura</td></tr>
-              <tr><td>Fora do limite</td><td><code>/</code>, <code>/docs</code>, <code>/health</code> e arquivos estáticos</td></tr>
+              <tr><td>Fora do limite</td><td><code>/</code>, <code>/docs</code>, <code>/swagger</code>, <code>/health</code> e arquivos estáticos</td></tr>
             </tbody>
           </table>
         </div>
@@ -604,7 +606,7 @@ X-Request-Id: 2f6c1a9e-4a3f-4f0e-9c55-0b7f1d2e8a11</code></pre>
   "success": true,
   "data": {
     "name": "DinoAtlas API",
-    "version": "2.5.0",
+    "version": "2.5.1",
     "description": "Uma API REST pública para dados estruturados sobre dinossauros e informações paleontológicas relacionadas.",
     "status": "Online",
     "totalDinosaurs": 100,
@@ -625,7 +627,7 @@ X-Request-Id: 2f6c1a9e-4a3f-4f0e-9c55-0b7f1d2e8a11</code></pre>
   "success": true,
   "data": {
     "status": "online",
-    "version": "2.5.0",
+    "version": "2.5.1",
     "timestamp": "2026-11-10T21:00:00.000Z",
     "uptime": 1234.56
   }
