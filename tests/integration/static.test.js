@@ -133,8 +133,8 @@ describe('Arquivos estáticos e cabeçalhos de segurança', () => {
       expect(res.headers.vary).toMatch(/Accept-Encoding/i);
     });
 
-    it('não recomprime imagens PNG e WebP', async () => {
-      for (const url of ['/src/img/hero-skull.png', '/src/img/hero-skull.webp']) {
+    it('não recomprime imagens WebP otimizadas', async () => {
+      for (const url of ['/src/img/hero-skull.webp', '/src/img/dinoatlasapi_logo.webp']) {
         const res = await request(app)
           .get(url)
           .set('Accept-Encoding', 'gzip');
@@ -165,8 +165,8 @@ describe('Arquivos estáticos e cabeçalhos de segurança', () => {
     it.each([
       '/src/css/style.css',
       '/src/js/script.js',
-      '/src/img/hero-skull.png',
       '/src/img/hero-skull.webp',
+      '/src/img/dinoatlasapi_logo.webp',
       '/swagger/openapi.yaml'
     ])('estático sem hash em %s usa cache moderado com ETag', async (url) => {
       const res = await request(app).get(url);
@@ -176,12 +176,12 @@ describe('Arquivos estáticos e cabeçalhos de segurança', () => {
       expect(res.headers.etag).toBeDefined();
     });
 
-    it('respeita ETag com 304 em revalidação condicional', async () => {
-      const first = await request(app).get('/src/css/style.css');
+    it('respeita ETag com 304 em revalidação condicional de imagem WebP', async () => {
+      const first = await request(app).get('/src/img/hero-skull.webp');
       const etag = first.headers.etag;
 
       const cached = await request(app)
-        .get('/src/css/style.css')
+        .get('/src/img/hero-skull.webp')
         .set('If-None-Match', etag);
 
       expect(cached.statusCode).toBe(304);

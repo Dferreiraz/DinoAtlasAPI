@@ -36,7 +36,7 @@ describe('Documentação em /docs', () => {
 
       expect(res.text).toContain('href="../css/documentacao.css"');
       expect(res.text).toContain('src="../js/documentacao.js"');
-      expect(res.text).toContain('href="../img/dinoatlasapi_logo.png"');
+      expect(res.text).toContain('href="../img/dinoatlasapi_logo.webp"');
       expect(res.text).toContain('href="#introducao"');
       expect(res.text).toContain('href="#rate-limiting"');
       expect(res.text).toContain('href="#rec-dinosaurs"');
@@ -128,10 +128,10 @@ describe('Documentação em /docs', () => {
     });
 
     it('serve as imagens locais', async () => {
-      const res = await request(app).get('/img/dinoatlasapi_logo.png');
+      const res = await request(app).get('/img/dinoatlasapi_logo.webp');
 
       expect(res.statusCode).toBe(200);
-      expect(res.headers['content-type']).toMatch(/image\/png/);
+      expect(res.headers['content-type']).toMatch(/image\/webp/);
     });
 
     it('o link de volta para a home resolve para o index', async () => {
