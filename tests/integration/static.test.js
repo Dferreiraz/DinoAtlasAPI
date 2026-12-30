@@ -112,4 +112,80 @@ describe('Arquivos estáticos e cabeçalhos de segurança', () => {
       expect(res.headers['content-type']).toMatch(/text\/html/);
     });
   });
+
+  describe('Compressão HTTP', () => {
+    it.each([
+      ['/', /text\/html/],
+      ['/docs', /text\/html/],
+      ['/swagger', /text\/html/],
+      ['/src/css/style.css', /text\/css/],
+      ['/src/js/script.js', /javascript/],
+      ['/swagger/openapi.yaml', /ya?ml/],
+      ['/api/status', /application\/json/]
+    ])('GET %s responde com Content-Encoding gzip', async (url, contentType) => {
+      const res = await request(app)
+        .get(url)
+        .set('Accept-Encoding', 'gzip');
+
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-type']).toMatch(contentType);
+      expect(res.headers['content-encoding']).toBe('gzip');
+      expect(res.headers.vary).toMatch(/Accept-Encoding/i);
+    });
+
+    it('não recomprime imagens PNG e WebP', async () => {
+      for (const url of ['/src/img/hero-skull.png', '/src/img/hero-skull.webp']) {
+        const res = await request(app)
+          .get(url)
+          .set('Accept-Encoding', 'gzip');
+
+        expect(res.statusCode).toBe(200);
+        expect(res.headers['content-encoding']).toBeUndefined();
+      }
+    });
+
+    it('não comprime quando o cliente não aceita gzip', async () => {
+      const res = await request(app)
+        .get('/src/css/style.css')
+        .set('Accept-Encoding', 'identity');
+
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-encoding']).toBeUndefined();
+    });
+  });
+
+  describe('Cache-Control', () => {
+    it.each(['/', '/docs', '/swagger'])('HTML em %s usa no-cache', async (url) => {
+      const res = await request(app).get(url);
+
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['cache-control']).toBe('no-cache');
+    });
+
+    it.each([
+      '/src/css/style.css',
+      '/src/js/script.js',
+      '/src/img/hero-skull.png',
+      '/src/img/hero-skull.webp',
+      '/swagger/openapi.yaml'
+    ])('estático sem hash em %s usa cache moderado com ETag', async (url) => {
+      const res = await request(app).get(url);
+
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['cache-control']).toBe('public, max-age=3600');
+      expect(res.headers.etag).toBeDefined();
+    });
+
+    it('respeita ETag com 304 em revalidação condicional', async () => {
+      const first = await request(app).get('/src/css/style.css');
+      const etag = first.headers.etag;
+
+      const cached = await request(app)
+        .get('/src/css/style.css')
+        .set('If-None-Match', etag);
+
+      expect(cached.statusCode).toBe(304);
+      expect(cached.headers.etag).toBe(etag);
+    });
+  });
 });

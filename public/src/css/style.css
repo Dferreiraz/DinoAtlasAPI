@@ -50,6 +50,10 @@ Cabeçalho
   height: 72px;
 }
 
+.cabecalho__logo picture,
+.hero picture,
+.rodape__conteudo picture { display: contents; }
+
 .cabecalho__logo img { height: 28px; }
 
 .navegacao__lista {

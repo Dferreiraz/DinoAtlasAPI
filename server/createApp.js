@@ -1,5 +1,6 @@
 const express = require('express');
 const path = require('path');
+const compression = require('compression');
 const cors = require('cors');
 const helmet = require('helmet');
 const { rateLimit } = require('express-rate-limit');
@@ -25,6 +26,36 @@ const SWAGGER_UI_ASSETS = Object.freeze({
   'swagger-ui-standalone-preset.js': 'swagger-ui-standalone-preset.js',
   'favicon-16x16.png': 'favicon-16x16.png',
   'favicon-32x32.png': 'favicon-32x32.png'
+});
+
+const HTML_CACHE_CONTROL = 'no-cache';
+const STATIC_CACHE_CONTROL = 'public, max-age=3600';
+const COMPRESSIBLE_CONTENT_TYPE = /^(?:text\/(?:html|css|javascript|plain|xml)|application\/(?:json|javascript|yaml|x-yaml|xml)|image\/svg\+xml)/i;
+
+// Comprime apenas respostas textuais e dados; imagens (PNG, WebP etc.) não
+// passam pelo gzip/deflate, evitando reprocessamento inútil.
+const shouldCompress = (req, res) => {
+  const contentType = res.getHeader('Content-Type');
+  if (!contentType) return false;
+  return COMPRESSIBLE_CONTENT_TYPE.test(String(contentType));
+};
+
+const sendFileWithCache = (res, filePath, cacheControl) => {
+  res.setHeader('Cache-Control', cacheControl);
+  return res.sendFile(filePath, { cacheControl: false });
+};
+
+const setStaticCacheHeaders = (res, filePath) => {
+  const cacheControl = path.extname(filePath).toLowerCase() === '.html'
+    ? HTML_CACHE_CONTROL
+    : STATIC_CACHE_CONTROL;
+  res.setHeader('Cache-Control', cacheControl);
+};
+
+const STATIC_OPTIONS = Object.freeze({
+  cacheControl: false,
+  etag: true,
+  setHeaders: setStaticCacheHeaders
 });
 
 const DEFAULT_RATE_LIMIT = Object.freeze({
@@ -102,7 +133,13 @@ const createApp = (options = {}) => {
   // também recebam X-Request-Id e possam ser correlacionadas nos logs).
   app.use(middleware.requestId);
 
-  // 4. Rate Limiting (pode ser isolado/desabilitado apenas em testes)
+  // 4. Compressão HTTP para HTML, CSS, JS, JSON, YAML e SVG.
+  app.use(compression({
+    threshold: 0,
+    filter: shouldCompress
+  }));
+
+  // 5. Rate Limiting (pode ser isolado/desabilitado apenas em testes)
   if (rateLimiter !== false) {
     const apiLimiter = rateLimit({
       ...DEFAULT_RATE_LIMIT,
@@ -115,52 +152,57 @@ const createApp = (options = {}) => {
     app.use('/api', apiLimiter);
   }
 
-  // 5. Middlewares de Parse e Arquivos Estáticos
-  // O limite de 100 KB faz parte do contrato documentado em docs/responses.md.
-  app.use(express.json({ limit: '100kb' }));
-  app.use(express.urlencoded({ extended: true, limit: '100kb' }));
-
+  // 6. Entrega de Arquivos Estáticos (antes dos parsers para que requisições
+  // de assets/HTML não passem pelo parsing de JSON ou URL-encoded).
   // Swagger UI auto-hospedado em /swagger, fora de /api (não consome cota do
   // rate limiter). O HTML e o script de inicialização são locais e não usam
   // scripts, estilos ou handlers inline; o contrato bruto fica em
   // /swagger/openapi.yaml. /docs e /api/docs permanecem inalterados.
   app.get(['/swagger', '/swagger/'], (req, res) => {
-    return res.sendFile(path.join(SWAGGER_PUBLIC_DIR, 'index.html'));
+    return sendFileWithCache(res, path.join(SWAGGER_PUBLIC_DIR, 'index.html'), HTML_CACHE_CONTROL);
   });
 
   app.get('/swagger/swagger-init.js', (req, res) => {
-    return res.sendFile(path.join(SWAGGER_PUBLIC_DIR, 'swagger-init.js'));
+    return sendFileWithCache(res, path.join(SWAGGER_PUBLIC_DIR, 'swagger-init.js'), STATIC_CACHE_CONTROL);
   });
 
   app.get('/swagger/openapi.yaml', (req, res) => {
     res.type('application/yaml');
-    return res.sendFile(OPENAPI_PATH);
+    return sendFileWithCache(res, OPENAPI_PATH, STATIC_CACHE_CONTROL);
   });
 
   app.get('/swagger/:asset', (req, res, next) => {
     const asset = SWAGGER_UI_ASSETS[req.params.asset];
     if (!asset) return next();
-    return res.sendFile(path.join(SWAGGER_UI_DIR, asset));
+    return sendFileWithCache(res, path.join(SWAGGER_UI_DIR, asset), STATIC_CACHE_CONTROL);
   });
 
-  app.use(express.static(PUBLIC_DIR));
+  app.use(express.static(PUBLIC_DIR, STATIC_OPTIONS));
 
   // A página de documentação vive em public/src/page/documentacao.html e usa
   // caminhos relativos (../css, ../js, ../img, ../../index.html). Servi-la em
   // /docs mantém a URL estável e exige os aliases abaixo para que esses
   // caminhos continuem resolvendo a partir da raiz.
   app.get('/docs', (req, res) => {
-    return res.sendFile(path.join(PUBLIC_DIR, 'src', 'page', 'documentacao.html'));
+    return sendFileWithCache(
+      res,
+      path.join(PUBLIC_DIR, 'src', 'page', 'documentacao.html'),
+      HTML_CACHE_CONTROL
+    );
   });
 
-  app.use('/css', express.static(path.join(PUBLIC_DIR, 'src', 'css')));
-  app.use('/js', express.static(path.join(PUBLIC_DIR, 'src', 'js')));
-  app.use('/img', express.static(path.join(PUBLIC_DIR, 'src', 'img')));
+  app.use('/css', express.static(path.join(PUBLIC_DIR, 'src', 'css'), STATIC_OPTIONS));
+  app.use('/js', express.static(path.join(PUBLIC_DIR, 'src', 'js'), STATIC_OPTIONS));
+  app.use('/img', express.static(path.join(PUBLIC_DIR, 'src', 'img'), STATIC_OPTIONS));
 
-  // 6. Logger
+  // 7. Middlewares de Parse (limite de 100 KB documentado em docs/responses.md).
+  app.use(express.json({ limit: '100kb' }));
+  app.use(express.urlencoded({ extended: true, limit: '100kb' }));
+
+  // 8. Logger
   app.use(middleware.logger);
 
-  // 7. Health check operacional. Fica fora de /api e, portanto, não é afetado
+  // 9. Health check operacional. Fica fora de /api e, portanto, não é afetado
   // pelo rate limiter destinado às rotas de dados.
   app.get('/health', (req, res) => {
     return res.status(200).json({
@@ -174,10 +216,10 @@ const createApp = (options = {}) => {
     });
   });
 
-  // 8. Rotas da API
+  // 10. Rotas da API
   app.use('/api', routes);
 
-  // 9. Tratamento de Erros (404 e Erros Internos)
+  // 11. Tratamento de Erros (404 e Erros Internos)
   app.use(middleware.notFound);
   app.use(middleware.errorHandler);
 
