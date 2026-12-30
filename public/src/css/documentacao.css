@@ -58,8 +58,6 @@
   min-width: 0;
 }
 
-.doc-topbar__marca picture { display: contents; }
-
 .doc-topbar__marca img {
   width: auto;
   height: 30px;

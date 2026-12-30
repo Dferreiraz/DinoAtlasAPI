@@ -94,8 +94,8 @@ A PolyForm Noncommercial aplica-se ao **código e à documentação originais do
 | Compilação, seleção, organização e estrutura original da base JSON | PolyForm Noncommercial 1.0.0 |
 | Imagens paleontológicas (hospedadas externamente) | Licenças originais registradas em `server/database/images.json` |
 | `public/src/img/dinosaur.svg` | **Excluído do escopo da PolyForm** até confirmação de origem e licença |
-| `public/src/img/dinoatlasapi_logo.png` | **Excluído do escopo da PolyForm** até confirmação de origem e licença |
-| `public/src/img/hero-skull.png` | **Excluído do escopo da PolyForm** até confirmação de origem e licença |
+| `public/src/img/dinoatlasapi_logo.webp` | **Excluído do escopo da PolyForm** até confirmação de origem e licença |
+| `public/src/img/hero-skull.webp` | **Excluído do escopo da PolyForm** até confirmação de origem e licença |
 | `public/src/img/dino-placeholder.svg` | **Excluído do escopo da PolyForm** até confirmação de origem e licença |
 | Dependências JavaScript | Licenças originais de cada pacote |
 
@@ -115,10 +115,10 @@ Os quatro assets de `public/src/img/` permanecem **fora do escopo da PolyForm** 
 - Essas imagens **permanecem sob suas licenças originais** e não são relicenciadas pela PolyForm. Obrigações de atribuição e compartilhamento pela mesma licença (ShareAlike) continuam válidas para cada imagem.
 - As imagens locais em `public/src/img/` não possuem autoria documentada e estão **excluídas do escopo da PolyForm** até que origem e licença sejam confirmadas:
   - `dinosaur.svg` contém o comentário `Uploaded to: SVG Repo, www.svgrepo.com, Transformed by: SVG Repo Mixer Tools`, indicando origem em repositório de terceiros; a licença aplicável precisa ser verificada na fonte.
-  - `dinoatlasapi_logo.png` contém um chunk PNG `tEXt` com metadados `AIGC` (`ContentProducer`, `ProduceID` e `PropagateID`), rótulo de conteúdo gerado por IA que não comprova autoria humana nem titularidade.
-  - `hero-skull.png` contém perfil APP1/EXIF com referência a `Picasa`, indicando processamento por ferramenta de terceiros; a origem não está documentada.
+  - `dinoatlasapi_logo.webp` (derivado do PNG original) — o arquivo de origem continha um chunk PNG `tEXt` com metadados `AIGC` (`ContentProducer`, `ProduceID` e `PropagateID`), rótulo de conteúdo gerado por IA que não comprova autoria humana nem titularidade.
+  - `hero-skull.webp` (derivado do PNG original) — o arquivo de origem continha perfil APP1/EXIF com referência a `Picasa`, indicando processamento por ferramenta de terceiros; a origem não está documentada.
   - `dino-placeholder.svg` não contém metadados de autoria; a origem não está documentada.
-- Nenhum desses arquivos foi removido, substituído ou modificado por esta auditoria.
+- Na época da auditoria, nenhum desses arquivos foi removido, substituído ou modificado; posteriormente, os PNGs locais foram otimizados e convertidos para WebP.
 
 ### Dependências
 
@@ -193,7 +193,7 @@ Contato: [github.com/Dferreiraz](https://github.com/Dferreiraz) — repositório
 
 ## Pendências que exigem decisão do titular
 
-1. **Titularidade das imagens locais** — `public/src/img/` não possui autoria documentada; `dinosaur.svg` aponta para o SVG Repo e `dinoatlasapi_logo.png` contém metadados `AIGC`. Confirmar origem e licença antes de incluí-las no escopo da PolyForm.
+1. **Titularidade das imagens locais** — `public/src/img/` não possui autoria documentada; `dinosaur.svg` aponta para o SVG Repo e o PNG de origem de `dinoatlasapi_logo.webp` continha metadados `AIGC`. Confirmar origem e licença antes de incluí-las no escopo da PolyForm.
 2. **Autorização comercial** — definir o canal, as condições e o modelo de contratação para usos comerciais.
 3. **Avisos de terceiros** — manter `NOTICE` e `images.json` atualizados quando novas imagens ou dependências forem adicionadas.
 4. **Revisão jurídica** — a auditoria é técnica; a interpretação de casos híbridos de uso comercial não foi validada por profissional do Direito.

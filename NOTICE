@@ -23,10 +23,12 @@ grant until their origin and license are confirmed:
 
 - public/src/img/dinosaur.svg — contains the comment
   "Uploaded to: SVG Repo, www.svgrepo.com, Transformed by: SVG Repo Mixer Tools".
-- public/src/img/dinoatlasapi_logo.png — contains PNG tEXt "AIGC" metadata
-  (AI-generated content label); authorship is not documented.
-- public/src/img/hero-skull.png — contains an APP1/EXIF profile referencing
-  Picasa; origin is not documented.
+- public/src/img/dinoatlasapi_logo.webp — derived from an original PNG
+  containing PNG tEXt "AIGC" metadata (AI-generated content label);
+  authorship is not documented.
+- public/src/img/hero-skull.webp — derived from an original PNG containing an
+  APP1/EXIF profile referencing Picasa; origin is not documented.
 - public/src/img/dino-placeholder.svg — no authorship metadata.
 
-These files were not removed, replaced or modified.
+These files were not removed, replaced or modified during the audit; the local
+PNG originals were later optimized and converted to WebP.
